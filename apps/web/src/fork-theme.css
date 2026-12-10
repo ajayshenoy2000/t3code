@@ -1,0 +1,61 @@
+/*
+ * Fork skin (branch ajay/main). Everything that diverges visually from upstream lives here, so
+ * upstream churn merges clean: this file is new, imports after index.css, and its unlayered rules
+ * outrank Tailwind's layered utilities. Structure stays theirs; values stay ours.
+ */
+
+:root {
+  /* The Grok/Codex ladder: one notch rounder everywhere; corner-shape below smooths it. */
+  --radius: 0.625rem;
+  --control-radius: 0.625rem;
+  /* Active provider accent wired onto the composer shell in ChatView; transparent means no glow. */
+  --composer-accent: transparent;
+}
+
+/* Continuous corners everywhere (Chromium 139+); Safari/Firefox keep the plain radii. */
+*,
+*::before,
+*::after {
+  corner-shape: squircle;
+}
+
+/* Pills are round by definition; re-pin them so squircles stay boxes and circles stay circles. */
+[class~="rounded-full"],
+[class~="rounded-full"]::before,
+[class~="rounded-full"]::after {
+  corner-shape: round;
+}
+
+/* One voice for UI icons: lucide everywhere, a hair finer than its stock 2. */
+svg.lucide {
+  stroke-width: 1.75;
+}
+
+/*
+ * Floating composer. The shell already frosts its own glass; the fork lifts it off the page and
+ * lets the active agent tint the air around it. The glow paints on the outline pseudos so it
+ * follows the smoothed corners, and --composer-accent inherits down from the shell.
+ */
+[data-slot="composer-host"]::after,
+[data-chat-composer-main-surface="true"]::after {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--composer-accent) 14%, transparent),
+    0 12px 32px -16px color-mix(in srgb, var(--composer-accent) 50%, transparent),
+    0 24px 48px -24px rgb(0 0 0 / 35%);
+  transition: box-shadow 0.3s ease-out;
+}
+
+[data-slot="composer-shell"]:focus-within [data-slot="composer-host"]::after,
+[data-slot="composer-shell"]:focus-within [data-chat-composer-main-surface="true"]::after {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--composer-accent) 24%, transparent),
+    0 16px 48px -12px color-mix(in srgb, var(--composer-accent) 65%, transparent),
+    0 28px 56px -24px rgb(0 0 0 / 40%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="composer-host"]::after,
+  [data-chat-composer-main-surface="true"]::after {
+    transition: none;
+  }
+}

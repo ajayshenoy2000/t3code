@@ -4238,7 +4238,17 @@ export default function ChatView(props: ChatViewProps) {
                   >
                     <ChildThreadApprovals threadRef={activeThreadRef} />
                     <div className="relative">
-                      <ComposerSurface.Shell contextRow={showComposerContextStrip}>
+                      <ComposerSurface.Shell
+                        contextRow={showComposerContextStrip}
+                        // The fork skin glows with the active agent's accent; the theme file owns the look.
+                        style={
+                          selectedProviderEntry?.accentColor
+                            ? ({
+                                "--composer-accent": selectedProviderEntry.accentColor,
+                              } as CSSProperties)
+                            : undefined
+                        }
+                      >
                         <ComposerSurface.Host
                           inert={queuedRunEdit.isSaving}
                           aria-busy={queuedRunEdit.isSaving}
