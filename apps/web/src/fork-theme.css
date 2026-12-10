@@ -53,6 +53,57 @@ svg.lucide {
     0 28px 56px -24px rgb(0 0 0 / 40%);
 }
 
+/*
+ * Hairline dividers that fade at the edges. Border-image paints the line, so anything that also
+ * rounds a corner keeps its crisp border (border-image ignores border-radius); deliberate heavier
+ * lines (border-t-2 & co) are never matched. One strength everywhere, like the reference skin.
+ */
+[class~="divide-y"] > * + *:not([class*="rounded"]),
+[class~="border-t"]:not([class*="rounded"]),
+[class~="border-b"]:not([class*="rounded"]) {
+  border-image: linear-gradient(
+      to right,
+      transparent,
+      var(--border) 14%,
+      var(--border) 86%,
+      transparent
+    )
+    1;
+}
+
+[class~="divide-x"] > * + *:not([class*="rounded"]),
+[class~="border-l"]:not([class*="rounded"]),
+[class~="border-r"]:not([class*="rounded"]) {
+  border-image: linear-gradient(
+      to bottom,
+      transparent,
+      var(--border) 14%,
+      var(--border) 86%,
+      transparent
+    )
+    1;
+}
+
+[data-slot="separator"][data-orientation="horizontal"] {
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--border) 14%,
+    var(--border) 86%,
+    transparent
+  );
+}
+
+[data-slot="separator"][data-orientation="vertical"] {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--border) 14%,
+    var(--border) 86%,
+    transparent
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-slot="composer-host"]::after,
   [data-chat-composer-main-surface="true"]::after {
