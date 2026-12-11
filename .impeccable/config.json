@@ -1,0 +1,15 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": ["apps/web/src/fork-theme.css"],
+        "createdAt": "2026-12-11T02:41:29.943Z",
+        "reason": "Ajay confirmed: the flagged site is the user-approved edge-fading hairline divider (1px neutral --border token via border-image, selector excludes rounded elements); not a defect"
+      }
+    ]
+  }
+}

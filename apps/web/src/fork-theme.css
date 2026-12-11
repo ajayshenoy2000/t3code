@@ -99,6 +99,29 @@ svg.lucide {
 .dark [data-slot="sidebar-inner"] {
   background-color: var(--stage-art-bottom);
   background-image: var(--fork-sidebar-canvas);
+  isolation: isolate;
+}
+
+/*
+ * Fade envelope (Ajay, 2026-12-11): the pattern runs at full strength at the top and
+ * settles to 40% by 20% of the column height. A paper-colored overlay dims everything
+ * painted below it, so the mask (0 → 60% over the first 20%, then 60%) lands exactly as
+ * 100% → 40%. isolation keeps the overlay under the content but over the canvas; it
+ * anchors to the fixed container, whose box equals the inner in the default variant.
+ */
+.dark [data-slot="sidebar-inner"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--stage-art-bottom);
+  mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0) 0%,
+    rgb(0 0 0 / 0.6) 20%,
+    rgb(0 0 0 / 0.6) 100%
+  );
 }
 
 /*
@@ -106,8 +129,9 @@ svg.lucide {
  * canvas, warming with their agent's hue — a ring and a glow, never a painted bar.
  * SidebarThreadRow stamps --fork-row-accent from the same provider entry its icon uses;
  * without an accent those layers collapse to transparent and the glass stays neutral.
- * Dark mode gives resting rows a true frost — blur over the grid under a translucent
- * fill; light keeps stock at rest.
+ * Dark mode frosts them for real (Ajay, 2026-12-11: "frosted glass not regular glass"):
+ * the blur smears the grid behind the pane and the brightness lift gives it the lit,
+ * milky depth a plain tint cannot. Light keeps stock at rest.
  */
 [data-sidebar-row] {
   transition:
@@ -116,8 +140,8 @@ svg.lucide {
 }
 
 .dark [data-sidebar-row] {
-  background-color: color-mix(in srgb, var(--sidebar-foreground) 3%, transparent);
-  backdrop-filter: blur(12px);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 4%, transparent);
+  backdrop-filter: blur(20px) brightness(1.2) saturate(1.1);
 }
 
 /*
