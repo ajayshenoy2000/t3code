@@ -9,6 +9,20 @@
         "files": ["apps/web/src/fork-theme.css"],
         "createdAt": "2026-12-11T02:41:29.943Z",
         "reason": "Ajay confirmed: the flagged site is the user-approved edge-fading hairline divider (1px neutral --border token via border-image, selector excludes rounded elements); not a defect"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "var(--ease-spring)",
+        "files": ["apps/web/src/fork-theme.css"],
+        "createdAt": "2026-12-12T02:20:00.000Z",
+        "reason": "Ajay confirmed 2026-12-12: single-overshoot spring token (--ease-spring, defined in index.css) is the intended premium Apple-like entrance for question drawer, design slab, and picker; not a bounce defect"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+        "files": ["apps/web/src/index.css"],
+        "createdAt": "2026-12-12T02:20:00.000Z",
+        "reason": "Ajay confirmed 2026-12-12: the --ease-spring token definition itself is intentional (single-overshoot ease-out-back spring, his 'premium animation smooth apple like' direction)"
       }
     ]
   }
