@@ -2067,6 +2067,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             tabIndex={0}
             data-sidebar-row={threadKey}
             data-sidebar-parent={props.navigationParent}
+            // The fork skin tints the row with the thread's agent hue.
+            style={
+              providerEntry?.accentColor
+                ? ({ "--fork-row-accent": providerEntry.accentColor } as CSSProperties)
+                : undefined
+            }
             aria-label={accessibility.label}
             aria-current={accessibility.current}
             data-testid="sidebar-row-card"

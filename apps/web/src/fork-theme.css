@@ -26,9 +26,47 @@
   corner-shape: round;
 }
 
-/* One voice for UI icons: lucide everywhere, a hair finer than its stock 2. */
+/* One voice for UI icons: lucide everywhere at its designed weight. */
 svg.lucide {
-  stroke-width: 1.75;
+  stroke-width: 2;
+}
+
+/*
+ * Sidebar rows carry their agent. A thread whose provider has an accentColor gets a quiet
+ * left-edge hairline and a hue wash on hover/active; unaccented agents degrade to the stock look.
+ * SidebarThreadRow stamps --fork-row-accent from the same provider entry its icon uses.
+ */
+[data-sidebar-row]::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--fork-row-accent, transparent);
+  opacity: 0.55;
+  transition: opacity 0.2s ease-out;
+}
+
+[data-sidebar-row]:hover::before,
+[data-sidebar-row][aria-current="page"]::before {
+  opacity: 1;
+}
+
+[data-sidebar-row]:hover {
+  background-image: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--fork-row-accent, transparent) 8%, transparent),
+    transparent 55%
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 40%, transparent);
+}
+
+[data-sidebar-row][aria-current="page"] {
+  background-image: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--fork-row-accent, transparent) 14%, transparent),
+    transparent 65%
+  );
 }
 
 /*
@@ -107,6 +145,10 @@ svg.lucide {
 @media (prefers-reduced-motion: reduce) {
   [data-slot="composer-host"]::after,
   [data-chat-composer-main-surface="true"]::after {
+    transition: none;
+  }
+
+  [data-sidebar-row]::before {
     transition: none;
   }
 }
