@@ -32,41 +32,58 @@ svg.lucide {
 }
 
 /*
- * Sidebar rows carry their agent. A thread whose provider has an accentColor gets a quiet
- * left-edge hairline and a hue wash on hover/active; unaccented agents degrade to the stock look.
- * SidebarThreadRow stamps --fork-row-accent from the same provider entry its icon uses.
+ * Sidebar rows speak the composer's dialect: squircle panes of frosted glass that warm with
+ * their agent's hue — a ring and a glow, never a painted bar. SidebarThreadRow stamps
+ * --fork-row-accent from the same provider entry its icon uses; without an accent those layers
+ * collapse to transparent and the glass stays neutral. The frost is translucency plus edge
+ * light: nothing colorful passes behind list rows, so backdrop-filter would only spend GPU
+ * blurring a flat background.
  */
-[data-sidebar-row]::before {
-  content: "";
-  position: absolute;
-  inset: 3px auto 3px 0;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--fork-row-accent, transparent);
-  opacity: 0.55;
-  transition: opacity 0.2s ease-out;
+[data-sidebar-row] {
+  transition:
+    box-shadow 0.2s ease-out,
+    background-color 0.2s ease-out;
 }
 
-[data-sidebar-row]:hover::before,
-[data-sidebar-row][aria-current="page"]::before {
-  opacity: 1;
+/*
+ * Upstream marks each thread-row li content-visibility:auto to skip off-screen rendering.
+ * Its paint containment also clips the row's blurred glow at the li bounds (measured: glow
+ * dies exactly at the li edge). Rows opt out; thread lists are short enough that the skip
+ * was not buying anything measurable.
+ */
+li:has(> [data-sidebar-row]) {
+  content-visibility: visible;
 }
 
 [data-sidebar-row]:hover {
-  background-image: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--fork-row-accent, transparent) 8%, transparent),
-    transparent 55%
-  );
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 40%, transparent);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 60%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 0 0 1px color-mix(in srgb, var(--fork-row-accent, transparent) 12%, transparent),
+    0 8px 24px -12px color-mix(in srgb, var(--fork-row-accent, transparent) 35%, transparent),
+    0 4px 16px -8px rgb(0 0 0 / 25%);
+}
+
+/* Keyboard focus keeps a visible ring even though our shadows replace upstream's. */
+[data-sidebar-row]:focus-visible {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--ring) 70%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 0 0 1px color-mix(in srgb, var(--fork-row-accent, transparent) 12%, transparent),
+    0 8px 24px -12px color-mix(in srgb, var(--fork-row-accent, transparent) 35%, transparent),
+    0 4px 16px -8px rgb(0 0 0 / 25%);
 }
 
 [data-sidebar-row][aria-current="page"] {
-  background-image: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--fork-row-accent, transparent) 14%, transparent),
-    transparent 65%
-  );
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 7%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 70%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 0 0 1px color-mix(in srgb, var(--fork-row-accent, transparent) 14%, transparent),
+    0 12px 32px -16px color-mix(in srgb, var(--fork-row-accent, transparent) 50%, transparent),
+    0 6px 20px -10px rgb(0 0 0 / 30%);
 }
 
 /*
@@ -148,7 +165,7 @@ svg.lucide {
     transition: none;
   }
 
-  [data-sidebar-row]::before {
+  [data-sidebar-row] {
     transition: none;
   }
 }
