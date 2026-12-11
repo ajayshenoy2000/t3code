@@ -32,17 +32,92 @@ svg.lucide {
 }
 
 /*
- * Sidebar rows speak the composer's dialect: squircle panes of frosted glass that warm with
- * their agent's hue — a ring and a glow, never a painted bar. SidebarThreadRow stamps
- * --fork-row-accent from the same provider entry its icon uses; without an accent those layers
- * collapse to transparent and the glass stays neutral. The frost is translucency plus edge
- * light: nothing colorful passes behind list rows, so backdrop-filter would only spend GPU
- * blurring a flat background.
+ * Sidebar as a black blueprint canvas (Ajay, 2026-12-11): the dev stage art's pattern,
+ * re-inked from blue to near-black through its own --stage-art-* tokens, spans the whole
+ * column. The header strip keeps upstream's artwork (grid, ruler ticks, crosshair marks);
+ * the canvas below continues the same grid — the art renders at 80/96 scale, so 8 viewBox
+ * px is 6.6667 screen px and the phases align at the sidebar origin. Stable installs ship
+ * no strip artwork; canvas and rows carry the look alone.
+ */
+.dark :is([data-stage-art], [data-slot="sidebar"]:not([data-mobile="true"])) {
+  --stage-art-top: oklch(0.19 0.014 255);
+  --stage-art-mid: oklch(0.135 0.01 255);
+  --stage-art-bottom: oklch(0.09 0.008 255);
+  --stage-art-highlight: oklch(0.9 0.008 230);
+  --stage-art-secondary: oklch(0.62 0.012 240);
+  --stage-art-tertiary: oklch(0.48 0.012 250);
+  --stage-art-celeste-highlight: oklch(0.85 0.012 220);
+  --stage-art-celeste-secondary: oklch(0.58 0.012 230);
+  --stage-art-violet-highlight: oklch(0.78 0.012 270);
+  --stage-art-line: oklch(0.88 0.005 230);
+  --stage-art-grid-line: oklch(0.5 0.005 240);
+}
+
+.dark [data-slot="sidebar"]:not([data-mobile="true"]) {
+  /* The strip's fade dissolves into the canvas paper, not the app chrome. */
+  --sidebar-stage-fade: var(--stage-art-bottom);
+  --fork-sidebar-canvas:
+    radial-gradient(
+      190px 130px at 180px 40px,
+      color-mix(in srgb, var(--stage-art-highlight) 6%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      240px 150px at 320px 320px,
+      color-mix(in srgb, var(--stage-art-celeste-highlight) 4%, transparent),
+      transparent 70%
+    ),
+    repeating-linear-gradient(
+      to right,
+      color-mix(in srgb, var(--stage-art-grid-line) 26%, transparent) 0 0.5px,
+      transparent 0.5px 26.6667px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--stage-art-grid-line) 26%, transparent) 0 0.5px,
+      transparent 0.5px 26.6667px
+    ),
+    repeating-linear-gradient(
+      to right,
+      color-mix(in srgb, var(--stage-art-grid-line) 14%, transparent) 0 0.4px,
+      transparent 0.4px 6.6667px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--stage-art-grid-line) 14%, transparent) 0 0.4px,
+      transparent 0.4px 6.6667px
+    );
+  /* Fallback surface for the collapsible="none" variant, which has no inner. */
+  background-color: var(--stage-art-bottom);
+  background-image: var(--fork-sidebar-canvas);
+}
+
+/*
+ * The inner pane carries upstream's opaque bg-sidebar over the wrapper, so the canvas
+ * actually paints here (desktop branch only — the mobile Sheet renders no inner).
+ */
+.dark [data-slot="sidebar-inner"] {
+  background-color: var(--stage-art-bottom);
+  background-image: var(--fork-sidebar-canvas);
+}
+
+/*
+ * Rows speak the composer's dialect: frosted squircle panes floating on the blueprint
+ * canvas, warming with their agent's hue — a ring and a glow, never a painted bar.
+ * SidebarThreadRow stamps --fork-row-accent from the same provider entry its icon uses;
+ * without an accent those layers collapse to transparent and the glass stays neutral.
+ * Dark mode gives resting rows a true frost — blur over the grid under a translucent
+ * fill; light keeps stock at rest.
  */
 [data-sidebar-row] {
   transition:
     box-shadow 0.2s ease-out,
     background-color 0.2s ease-out;
+}
+
+.dark [data-sidebar-row] {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 3%, transparent);
+  backdrop-filter: blur(12px);
 }
 
 /*
@@ -56,7 +131,7 @@ li:has(> [data-sidebar-row]) {
 }
 
 [data-sidebar-row]:hover {
-  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 6%, transparent);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 60%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 7%),
@@ -67,7 +142,7 @@ li:has(> [data-sidebar-row]) {
 
 /* Keyboard focus keeps a visible ring even though our shadows replace upstream's. */
 [data-sidebar-row]:focus-visible {
-  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 6%, transparent);
   box-shadow:
     inset 0 0 0 2px color-mix(in srgb, var(--ring) 70%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 7%),
@@ -77,7 +152,7 @@ li:has(> [data-sidebar-row]) {
 }
 
 [data-sidebar-row][aria-current="page"] {
-  background-color: color-mix(in srgb, var(--sidebar-foreground) 7%, transparent);
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 8%, transparent);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 70%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 7%),
