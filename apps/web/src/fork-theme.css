@@ -32,12 +32,14 @@ svg.lucide {
 }
 
 /*
- * Sidebar as a black blueprint canvas (Ajay, 2026-12-11): the dev stage art's pattern,
- * re-inked from blue to near-black through its own --stage-art-* tokens, spans the whole
- * column. The header strip keeps upstream's artwork (grid, ruler ticks, crosshair marks);
- * the canvas below continues the same grid — the art renders at 80/96 scale, so 8 viewBox
- * px is 6.6667 screen px and the phases align at the sidebar origin. Stable installs ship
- * no strip artwork; canvas and rows carry the look alone.
+ * Sidebar as a blueprint canvas (Ajay, 2026-12-11): the dev stage art's pattern spans
+ * the whole column, and its ink follows the app theme setting — dark re-inks the art's
+ * --stage-art-* tokens to near-black, light keeps upstream's blue paper. Because the
+ * canvas paints through the same tokens, the graphic re-inks itself when the theme
+ * changes. The header strip keeps upstream's artwork (grid, ruler ticks, crosshair
+ * marks); the canvas below continues the same grid — the art renders at 80/96 scale,
+ * so 8 viewBox px is 6.6667 screen px and the phases align at the sidebar origin.
+ * Stable installs ship no strip artwork; canvas and rows carry the look alone.
  */
 .dark :is([data-stage-art], [data-slot="sidebar"]:not([data-mobile="true"])) {
   --stage-art-top: oklch(0.19 0.014 255);
@@ -53,7 +55,7 @@ svg.lucide {
   --stage-art-grid-line: oklch(0.5 0.005 240);
 }
 
-.dark [data-slot="sidebar"]:not([data-mobile="true"]) {
+[data-slot="sidebar"]:not([data-mobile="true"]) {
   /* The strip's fade dissolves into the canvas paper, not the app chrome. */
   --sidebar-stage-fade: var(--stage-art-bottom);
   --fork-sidebar-canvas:
@@ -95,8 +97,9 @@ svg.lucide {
 /*
  * The inner pane carries upstream's opaque bg-sidebar over the wrapper, so the canvas
  * actually paints here (desktop branch only — the mobile Sheet renders no inner).
+ * Unscoped: the ink comes from the tokens, so the theme setting drives the color.
  */
-.dark [data-slot="sidebar-inner"] {
+[data-slot="sidebar-inner"] {
   background-color: var(--stage-art-bottom);
   background-image: var(--fork-sidebar-canvas);
   isolation: isolate;
@@ -110,7 +113,7 @@ svg.lucide {
  * content but over the canvas; it anchors to the fixed container, whose box equals the
  * inner in the default variant.
  */
-.dark [data-slot="sidebar-inner"]::after {
+[data-slot="sidebar-inner"]::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -121,23 +124,50 @@ svg.lucide {
 }
 
 /*
+ * The fork glass ladder (Ajay, 2026-12-11: sidebar rows should feel like "the same
+ * frosted material as the composer"): every frosted fork surface joins the app's own
+ * glass tokens — --glass-blur / --glass-saturation for the optics, --surface-raised
+ * tiered fills for the milk. Tiers rest < hover < active; dark adds a brightness lift,
+ * which is what makes frost read on black. One ladder, so retuning one token retunes
+ * every surface that opts in.
+ */
+:root {
+  --fork-glass-rest: 50%;
+  --fork-glass-hover: 65%;
+  --fork-glass-active: 80%;
+  --fork-glass-brightness: 1;
+  /* Upstream's --surface-raised is translucent white in light, and tier percentages
+     multiply that alpha away to nothing — so light frosts a solid base instead. */
+  --fork-glass-base: white;
+}
+
+.dark {
+  --fork-glass-rest: 36%;
+  --fork-glass-hover: 50%;
+  --fork-glass-active: 62%;
+  --fork-glass-brightness: 1.18;
+  --fork-glass-base: var(--surface-raised);
+}
+
+/*
  * Rows speak the composer's dialect: frosted squircle panes floating on the blueprint
  * canvas, warming with their agent's hue — a ring and a glow, never a painted bar.
  * SidebarThreadRow stamps --fork-row-accent from the same provider entry its icon uses;
  * without an accent those layers collapse to transparent and the glass stays neutral.
- * Dark mode frosts them for real (Ajay, 2026-12-11: "frosted glass not regular glass"):
- * the blur smears the grid behind the pane and the brightness lift gives it the lit,
- * milky depth a plain tint cannot. Light keeps stock at rest.
  */
 [data-sidebar-row] {
   transition:
     box-shadow 0.2s ease-out,
     background-color 0.2s ease-out;
-}
-
-.dark [data-sidebar-row] {
-  background-color: color-mix(in srgb, var(--sidebar-foreground) 4%, transparent);
-  backdrop-filter: blur(28px) brightness(1.2) saturate(1.1);
+  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-rest), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation))
+    brightness(var(--fork-glass-brightness));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation))
+    brightness(var(--fork-glass-brightness));
+  /* The composer's border cue at rest: a faint pane edge plus a top catch-light. */
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 32%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 4%);
 }
 
 /*
@@ -151,7 +181,7 @@ li:has(> [data-sidebar-row]) {
 }
 
 [data-sidebar-row]:hover {
-  background-color: color-mix(in srgb, var(--sidebar-foreground) 6%, transparent);
+  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 60%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 7%),
@@ -162,7 +192,7 @@ li:has(> [data-sidebar-row]) {
 
 /* Keyboard focus keeps a visible ring even though our shadows replace upstream's. */
 [data-sidebar-row]:focus-visible {
-  background-color: color-mix(in srgb, var(--sidebar-foreground) 6%, transparent);
+  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
   box-shadow:
     inset 0 0 0 2px color-mix(in srgb, var(--ring) 70%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 7%),
@@ -172,7 +202,11 @@ li:has(> [data-sidebar-row]) {
 }
 
 [data-sidebar-row][aria-current="page"] {
-  background-color: color-mix(in srgb, var(--sidebar-foreground) 8%, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--fork-glass-base) var(--fork-glass-active),
+    transparent
+  );
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 70%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 7%),
@@ -252,6 +286,125 @@ li:has(> [data-sidebar-row]) {
     var(--border) 86%,
     transparent
   );
+}
+
+/*
+ * Model picker as a Codex-style glass switcher (Ajay, 2026-12-11: "kinda big and not
+ * polished… codex switcher… made of glass"). Structure and function stay upstream; the
+ * fork only retunes surfaces and geometry through upstream's own hooks:
+ * [data-model-picker-content/-sidebar/-effort], [data-slot=combobox-item]. The dead
+ * "No effort levels" column (stamped [data-effort-empty]) collapses entirely, so the
+ * switcher reads as one tight column; models with real levels keep theirs. Inner
+ * muted surfaces go transparent via the --muted token, so the popup's glass shows
+ * through — the same trick that keeps every tier on one glass ladder.
+ */
+[data-model-picker-effort]:has([data-effort-empty]) {
+  display: none;
+}
+
+[data-model-picker-docked]:has([data-effort-empty]) {
+  height: auto;
+}
+
+[data-model-picker-content] {
+  --muted: transparent;
+  --radius-lg: 1rem;
+}
+
+.dark [data-model-picker-content] {
+  --border: color-mix(in srgb, white 6%, transparent);
+}
+
+.dark [data-slot="popover-popup"]:has([data-model-picker-content]) {
+  background: color-mix(
+    in srgb,
+    var(--popover) 12%,
+    color-mix(in srgb, var(--popover) 62%, transparent)
+  );
+  border: 1px solid color-mix(in srgb, var(--contrast-foreground) 12%, transparent);
+  box-shadow:
+    0 24px 64px -24px rgb(0 0 0 / 70%),
+    inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+[data-model-picker-content] [data-slot="combobox-item"] {
+  min-height: 2rem;
+  border-radius: 0.5rem;
+}
+
+[data-model-picker-content] [data-slot="combobox-item"][data-highlighted] {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
+[data-model-picker-content] [data-slot="combobox-item"][data-selected] {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 40%, transparent);
+}
+
+/* Provider rail: the chips read as panes, the selection keeps upstream's edge indicator. */
+[data-model-picker-sidebar] {
+  border-radius: 0;
+}
+
+/*
+ * Thread details card joins the fork glass (Ajay, 2026-12-11: "update the new glass
+ * design there as well"): upstream's dropdown-glass keeps the blur; the fork adds its
+ * pane cues — squircle, hairline edge, top catch-light, deeper drop — and rows get the
+ * same frosted fill language as the sidebar rows on hover.
+ */
+.dark [data-thread-details-card] {
+  --radius: 1rem;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 40%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 5%),
+    0 24px 64px -28px rgb(0 0 0 / 70%);
+}
+
+.dark
+  [data-thread-details-card]
+  :is([data-thread-details-panel="inline"], [data-thread-details-panel="popover"])
+  button:hover {
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent) !important;
+}
+
+/*
+ * Sidebar footer as an account row (Ajay, 2026-12-11: Grok-style footer — "account
+ * icon, name and then the 4 icons. Richer and better row. still subtle but nice to
+ * look"). The chip comes from ForkSidebarFooterAccount (fork stamp in SidebarChrome);
+ * the four utility buttons become glass circles. The row gets its own top hairline so
+ * it reads as a distinct zone, like the reference footer.
+ */
+[data-slot="sidebar-footer"] {
+  border-top: 1px solid color-mix(in srgb, var(--contrast-sidebar-border) 45%, transparent);
+  border-image: linear-gradient(
+      to right,
+      transparent,
+      var(--contrast-sidebar-border) 14%,
+      var(--contrast-sidebar-border) 86%,
+      transparent
+    )
+    1;
+}
+
+[data-slot="sidebar-footer"] [data-sidebar="menu-button"][data-size="icon"] {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--sidebar-muted-foreground, var(--muted-foreground));
+  background-color: color-mix(in srgb, var(--fork-glass-base) 28%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 30%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 3%);
+  border-radius: 9999px;
+  corner-shape: round;
+}
+
+[data-slot="sidebar-footer"] [data-sidebar="menu-button"][data-size="icon"]:hover {
+  background-color: color-mix(in srgb, var(--fork-glass-base) 45%, transparent);
+  color: var(--sidebar-foreground);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 50%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 4px 16px -8px rgb(0 0 0 / 40%);
 }
 
 @media (prefers-reduced-motion: reduce) {
