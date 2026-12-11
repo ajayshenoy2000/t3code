@@ -505,7 +505,7 @@ function ComposerPreviewAnnotationDetails({
       {screenshotUrl ? (
         <img
           src={screenshotUrl}
-          alt={gt`Annotated preview crop`}
+          alt={gt`Design-mode crop`}
           className="max-h-64 w-full border-border/70 border-b bg-muted object-contain"
         />
       ) : (

@@ -233,7 +233,7 @@ export function PreviewChromeRow({
                 size="icon-xs"
                 onClick={onPickElement}
                 disabled={pickDisabled}
-                aria-label={pickActive ? gt`Cancel annotation` : gt`Annotate preview`}
+                aria-label={pickActive ? gt`Exit design mode` : gt`Design mode`}
                 aria-pressed={pickActive ? "true" : "false"}
                 type="button"
               />
@@ -242,8 +242,8 @@ export function PreviewChromeRow({
               pickDisabled && pickDisabledReason
                 ? pickDisabledReason
                 : pickActive
-                  ? gt`Cancel annotation (Esc)`
-                  : gt`Annotate elements, regions, and drawings`
+                  ? gt`Exit design mode (Esc)`
+                  : gt`Design mode: pick elements, regions, and drawings`
             }
           >
             <MousePointerClick className={cn(pickActive && "text-primary")} />

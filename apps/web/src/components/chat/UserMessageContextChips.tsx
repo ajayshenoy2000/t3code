@@ -174,7 +174,7 @@ function UserMessagePreviewAnnotationDetails(props: {
         >
           <img
             src={props.image.previewUrl}
-            alt={gt`Annotated preview crop`}
+            alt={gt`Design-mode crop`}
             className="max-h-64 w-full object-contain"
           />
         </button>
@@ -185,7 +185,7 @@ function UserMessagePreviewAnnotationDetails(props: {
       )}
       <div className="min-w-0 px-3 py-2.5">
         <div className="text-message-foreground text-xs font-medium">
-          {props.record.pageTitle?.trim() || props.record.pageUrl || gt`Preview annotation`}
+          {props.record.pageTitle?.trim() || props.record.pageUrl || gt`Preview design note`}
         </div>
         {props.record.comment ? (
           <div className="mt-1 whitespace-pre-wrap wrap-break-word text-sm">

@@ -1,6 +1,22 @@
-import type { SVGProps } from "react";
+import type { HTMLAttributes, SVGProps } from "react";
 
+import { useForkSkin } from "../fork-appearance";
+
+/**
+ * The stock T3 mark; a Fork skin wordmark (Settings → Appearance) renders as text
+ * instead. Same props in both shapes, so every call site keeps its sizing classes.
+ */
 export function T3Wordmark(props: SVGProps<SVGSVGElement>) {
+  const wordmark = useForkSkin().wordmark.trim();
+  if (wordmark) {
+    // Call sites only pass className and aria attrs; the SVG-only members drop here.
+    const htmlProps = props as unknown as HTMLAttributes<HTMLSpanElement>;
+    return (
+      <span {...htmlProps} data-fork-wordmark="true">
+        {wordmark}
+      </span>
+    );
+  }
   return (
     <svg {...props} viewBox="15.5309 37 94.3941 56.96" xmlns="http://www.w3.org/2000/svg">
       <path

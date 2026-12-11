@@ -42,6 +42,7 @@ import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarUsageMeters } from "./SidebarUsageMeters";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
+import { ForkUpdatePill } from "../../fork-update-pill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
@@ -193,6 +194,7 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
     <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
       <T3Wordmark aria-label="T3" className="h-[1cap] w-auto shrink-0" />
       <span
+        data-fork-brand-suffix="true"
         className={cn(
           "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
           onBackdrop ? "text-white/70" : "text-muted-foreground",
@@ -329,6 +331,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
         <SidebarHostPressureWarning />
         <SidebarProviderUpdatePill />
+        <ForkUpdatePill />
         <SidebarUpdateArchitectureWarning />
         {hiddenEntries.includes("usage") ? null : <SidebarUsageMeters />}
       </div>

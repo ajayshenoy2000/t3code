@@ -5,9 +5,11 @@
  */
 
 :root {
-  /* The Grok/Codex ladder: one notch rounder everywhere; corner-shape below smooths it. */
-  --radius: 0.625rem;
-  --control-radius: 0.625rem;
+  /* The Grok/Codex ladder: one notch rounder everywhere; corner-shape below smooths it.
+     The --fork-* values are runtime knobs (fork-appearance.tsx sets them from
+     Settings → Appearance → Fork skin); the fallbacks are the shipped look. */
+  --radius: var(--fork-radius, 0.625rem);
+  --control-radius: var(--fork-control-radius, 0.625rem);
   /* Active provider accent wired onto the composer shell in ChatView; transparent means no glow. */
   --composer-accent: transparent;
 }
@@ -41,18 +43,29 @@ svg.lucide {
  * so 8 viewBox px is 6.6667 screen px and the phases align at the sidebar origin.
  * Stable installs ship no strip artwork; canvas and rows carry the look alone.
  */
+/*
+ * The dark ink is parameterized so Settings → Appearance → Fork skin can retint the
+ * canvas: --fork-ink-h turns the hue, --fork-ink-c scales every chroma (0.12 ≈ true
+ * graphite). Light keeps upstream's blue paper — the knob is a dark-canvas knob.
+ */
 .dark :is([data-stage-art], [data-slot="sidebar"]:not([data-mobile="true"])) {
-  --stage-art-top: oklch(0.19 0.014 255);
-  --stage-art-mid: oklch(0.135 0.01 255);
-  --stage-art-bottom: oklch(0.09 0.008 255);
-  --stage-art-highlight: oklch(0.9 0.008 230);
-  --stage-art-secondary: oklch(0.62 0.012 240);
-  --stage-art-tertiary: oklch(0.48 0.012 250);
-  --stage-art-celeste-highlight: oklch(0.85 0.012 220);
-  --stage-art-celeste-secondary: oklch(0.58 0.012 230);
-  --stage-art-violet-highlight: oklch(0.78 0.012 270);
-  --stage-art-line: oklch(0.88 0.005 230);
-  --stage-art-grid-line: oklch(0.5 0.005 240);
+  --stage-art-top: oklch(0.19 calc(0.014 * var(--fork-ink-c, 1)) var(--fork-ink-h, 255));
+  --stage-art-mid: oklch(0.135 calc(0.01 * var(--fork-ink-c, 1)) var(--fork-ink-h, 255));
+  --stage-art-bottom: oklch(0.09 calc(0.008 * var(--fork-ink-c, 1)) var(--fork-ink-h, 255));
+  --stage-art-highlight: oklch(0.9 calc(0.008 * var(--fork-ink-c, 1)) var(--fork-ink-h, 255));
+  --stage-art-secondary: oklch(0.62 calc(0.012 * var(--fork-ink-c, 1)) var(--fork-ink-h, 255));
+  --stage-art-tertiary: oklch(0.48 calc(0.012 * var(--fork-ink-c, 1)) var(--fork-ink-h, 255));
+  --stage-art-celeste-highlight: oklch(
+    0.85 calc(0.012 * var(--fork-ink-c, 1)) var(--fork-ink-h, 255)
+  );
+  --stage-art-celeste-secondary: oklch(
+    0.58 calc(0.012 * var(--fork-ink-c, 1)) var(--fork-ink-h, 255)
+  );
+  --stage-art-violet-highlight: oklch(
+    0.78 calc(0.012 * var(--fork-ink-c, 1)) var(--fork-ink-h, 255)
+  );
+  --stage-art-line: oklch(0.88 calc(0.005 * var(--fork-ink-c, 1)) var(--fork-ink-h, 255));
+  --stage-art-grid-line: oklch(0.5 calc(0.005 * var(--fork-ink-c, 1)) var(--fork-ink-h, 255));
 }
 
 [data-slot="sidebar"]:not([data-mobile="true"]) {
@@ -141,6 +154,11 @@ svg.lucide {
   --fork-glass-base: white;
 }
 
+/* Light theme cards sit a shade below the paper canvas, so their edges read at a glance. */
+html[data-theme-id]:not([data-theme-id=""]):not(.dark) {
+  --card: color-mix(in oklab, var(--app-theme-surface) 96%, var(--app-theme-text));
+}
+
 .dark {
   --fork-glass-rest: 36%;
   --fork-glass-hover: 50%;
@@ -185,8 +203,18 @@ li:has(> [data-sidebar-row]) {
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 60%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 7%),
-    0 0 0 1px color-mix(in srgb, var(--fork-row-accent, transparent) 12%, transparent),
-    0 8px 24px -12px color-mix(in srgb, var(--fork-row-accent, transparent) 35%, transparent),
+    0 0 0 1px
+      color-mix(
+        in srgb,
+        var(--fork-row-accent, transparent) calc(12% * var(--fork-glow-scale, 1)),
+        transparent
+      ),
+    0 8px 24px -12px
+      color-mix(
+        in srgb,
+        var(--fork-row-accent, transparent) calc(35% * var(--fork-glow-scale, 1)),
+        transparent
+      ),
     0 4px 16px -8px rgb(0 0 0 / 25%);
 }
 
@@ -196,8 +224,18 @@ li:has(> [data-sidebar-row]) {
   box-shadow:
     inset 0 0 0 2px color-mix(in srgb, var(--ring) 70%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 7%),
-    0 0 0 1px color-mix(in srgb, var(--fork-row-accent, transparent) 12%, transparent),
-    0 8px 24px -12px color-mix(in srgb, var(--fork-row-accent, transparent) 35%, transparent),
+    0 0 0 1px
+      color-mix(
+        in srgb,
+        var(--fork-row-accent, transparent) calc(12% * var(--fork-glow-scale, 1)),
+        transparent
+      ),
+    0 8px 24px -12px
+      color-mix(
+        in srgb,
+        var(--fork-row-accent, transparent) calc(35% * var(--fork-glow-scale, 1)),
+        transparent
+      ),
     0 4px 16px -8px rgb(0 0 0 / 25%);
 }
 
@@ -210,21 +248,35 @@ li:has(> [data-sidebar-row]) {
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 70%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 7%),
-    0 0 0 1px color-mix(in srgb, var(--fork-row-accent, transparent) 14%, transparent),
-    0 12px 32px -16px color-mix(in srgb, var(--fork-row-accent, transparent) 50%, transparent),
+    0 0 0 1px
+      color-mix(
+        in srgb,
+        var(--fork-row-accent, transparent) calc(14% * var(--fork-glow-scale, 1)),
+        transparent
+      ),
+    0 12px 32px -16px
+      color-mix(
+        in srgb,
+        var(--fork-row-accent, transparent) calc(50% * var(--fork-glow-scale, 1)),
+        transparent
+      ),
     0 6px 20px -10px rgb(0 0 0 / 30%);
 }
 
 /*
  * Floating composer. The shell already frosts its own glass; the fork lifts it off the page and
  * lets the active agent tint the air around it. The glow paints on the outline pseudos so it
- * follows the smoothed corners, and --composer-accent inherits down from the shell.
+ * follows the smoothed corners, and --composer-accent inherits down from the shell. Accent
+ * strengths run through --fork-glow-scale (Settings → Appearance → Fork skin); the neutral
+ * black drops do not, so only the agent's light breathes harder, never the shadow.
  */
 [data-slot="composer-host"]::after,
 [data-chat-composer-main-surface="true"]::after {
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--composer-accent) 14%, transparent),
-    0 12px 32px -16px color-mix(in srgb, var(--composer-accent) 50%, transparent),
+    0 0 0 1px
+      color-mix(in srgb, var(--composer-accent) calc(14% * var(--fork-glow-scale, 1)), transparent),
+    0 12px 32px -16px
+      color-mix(in srgb, var(--composer-accent) calc(50% * var(--fork-glow-scale, 1)), transparent),
     0 24px 48px -24px rgb(0 0 0 / 35%);
   transition: box-shadow 0.3s ease-out;
 }
@@ -232,8 +284,10 @@ li:has(> [data-sidebar-row]) {
 [data-slot="composer-shell"]:focus-within [data-slot="composer-host"]::after,
 [data-slot="composer-shell"]:focus-within [data-chat-composer-main-surface="true"]::after {
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--composer-accent) 24%, transparent),
-    0 16px 48px -12px color-mix(in srgb, var(--composer-accent) 65%, transparent),
+    0 0 0 1px
+      color-mix(in srgb, var(--composer-accent) calc(24% * var(--fork-glow-scale, 1)), transparent),
+    0 16px 48px -12px
+      color-mix(in srgb, var(--composer-accent) calc(65% * var(--fork-glow-scale, 1)), transparent),
     0 28px 56px -24px rgb(0 0 0 / 40%);
 }
 
@@ -289,14 +343,15 @@ li:has(> [data-sidebar-row]) {
 }
 
 /*
- * Model picker as a Codex-style glass switcher (Ajay, 2026-12-11: "kinda big and not
- * polished… codex switcher… made of glass"). Structure and function stay upstream; the
- * fork only retunes surfaces and geometry through upstream's own hooks:
- * [data-model-picker-content/-sidebar/-effort], [data-slot=combobox-item]. The dead
- * "No effort levels" column (stamped [data-effort-empty]) collapses entirely, so the
- * switcher reads as one tight column; models with real levels keep theirs. Inner
- * muted surfaces go transparent via the --muted token, so the popup's glass shows
- * through — the same trick that keeps every tier on one glass ladder.
+ * Model picker as a Codex-style glass switcher (Ajay, 2026-12-11: "did u make it like
+ * codex? provider sidebar, model list on main and bottom full width row is a effort
+ * level meter/slider like codex, the entire model nice and clean and minimal"). DOM
+ * and function stay upstream; the fork re-lays the docked picker out with a grid —
+ * provider rail + model list on top, the effort column restyled as a full-width
+ * segmented meter pinned to the bottom. Levels fill like a slider: every level left of
+ * the selected one takes part of the accent, and the selected segment glows. The dead
+ * "No effort levels" column (stamped [data-effort-empty]) still collapses; inner muted
+ * surfaces stay transparent so the popup's glass shows through.
  */
 [data-model-picker-effort]:has([data-effort-empty]) {
   display: none;
@@ -306,9 +361,45 @@ li:has(> [data-sidebar-row]) {
   height: auto;
 }
 
+/* The dock: rail + models share the top row, the meter owns a full-width bottom row.
+   Height hugs the content — upstream pins h-86.5 so switching models never resizes,
+   but that leaves a 100px+ void over short lists; the fork prefers compact. */
+[data-model-picker-docked] {
+  display: grid;
+  height: auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "main"
+    "meter";
+}
+
+/* Six reasoning levels need more than upstream's 22rem popup; widen to composer width. */
+[data-slot="popover-popup"]:has([data-model-picker-docked]) {
+  width: min(30rem, calc(100vw - 2rem));
+}
+
+[data-model-picker-docked] > [data-model-picker-content] {
+  grid-area: main;
+  min-width: 0;
+}
+
+[data-model-picker-docked] > [data-model-picker-effort] {
+  grid-area: meter;
+  width: 100%;
+  min-height: 0;
+  padding: 0.375rem 0.75rem 0.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--contrast-sidebar-border) 40%, transparent);
+  border-left: 0;
+  background: transparent;
+}
+
 [data-model-picker-content] {
   --muted: transparent;
   --radius-lg: 1rem;
+  /* Follow the widened popup; upstream caps the content at max-w-90 (22.5rem). */
+  max-width: none;
+  width: 100%;
 }
 
 .dark [data-model-picker-content] {
@@ -347,6 +438,121 @@ li:has(> [data-sidebar-row]) {
 }
 
 /*
+ * The meter itself. Upstream renders the column as a heading over a vertical list; the
+ * fork re-lays it as Codex's strip: heading left, levels as equal segments filling the
+ * width, option rows (session mode, toggles) trailing as compact one-line pills. The
+ * selected level fills instead of carrying a checkmark — it reads like a slider.
+ */
+[data-model-picker-effort] {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+[data-model-picker-effort] > div:first-child {
+  display: flex;
+  align-items: center;
+  padding: 0.25rem 0 0.25rem 0.375rem;
+  border: 0;
+}
+
+[data-model-picker-effort] > div:first-child > div {
+  height: auto;
+  border-bottom: 0;
+  transform: none;
+}
+
+[data-model-picker-effort] [role="radiogroup"] {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0;
+}
+
+[data-model-picker-effort] [role="radiogroup"] > div {
+  flex: 1 1 auto;
+  min-width: max-content;
+}
+
+[data-model-picker-effort] [data-effort-row] {
+  flex: 1 1 0;
+  width: auto;
+  height: 2rem;
+  justify-content: center;
+  text-align: center;
+  gap: 0.375rem;
+  border-radius: var(--control-radius);
+  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-rest), transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 32%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 4%);
+  transition:
+    background-color 0.15s ease-out,
+    box-shadow 0.15s ease-out;
+}
+
+[data-model-picker-effort] [data-effort-row]:hover {
+  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 55%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+[data-model-picker-effort] [data-effort-row][aria-checked="true"] {
+  background-color: color-mix(in srgb, var(--primary) 16%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+
+/* Segments read by fill; a checkmark and the "Default" tag would fight the meter. */
+[data-model-picker-effort] [role="radiogroup"] [data-effort-row] svg {
+  display: none;
+}
+
+[data-model-picker-effort]
+  [role="radiogroup"]
+  [data-effort-row]:not([aria-checked="true"])
+  > span:last-child:not(:first-child) {
+  display: none;
+}
+
+/* Option rows (session mode, toggles) trail as compact one-line pills. */
+[data-model-picker-effort] [role="radiogroup"] + div {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 0;
+}
+
+[data-model-picker-effort] [role="radiogroup"] + div > * {
+  height: 2rem;
+  border-radius: var(--control-radius);
+}
+
+[data-model-picker-effort] [role="radiogroup"] + div [data-effort-row] {
+  flex: 0 0 auto;
+  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-rest), transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 32%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+
+[data-model-picker-effort] [role="radiogroup"] + div [data-effort-row] > span:first-child {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+
+/*
  * Thread details card joins the fork glass (Ajay, 2026-12-11: "update the new glass
  * design there as well"): upstream's dropdown-glass keeps the blur; the fork adds its
  * pane cues — squircle, hairline edge, top catch-light, deeper drop — and rows get the
@@ -369,10 +575,9 @@ li:has(> [data-sidebar-row]) {
 
 /*
  * Sidebar footer as an account row (Ajay, 2026-12-11: Grok-style footer — "account
- * icon, name and then the 4 icons. Richer and better row. still subtle but nice to
- * look"). The chip comes from ForkSidebarFooterAccount (fork stamp in SidebarChrome);
- * the four utility buttons become glass circles. The row gets its own top hairline so
- * it reads as a distinct zone, like the reference footer.
+ * icon, name and then the 4 icons"; refined to "no circle needed. bare icons and on
+ * hover they can be squircle"). The chip comes from ForkSidebarFooterAccount (fork
+ * stamp in SidebarChrome). Icons rest bare; a frosted squircle warms in on hover.
  */
 [data-slot="sidebar-footer"] {
   border-top: 1px solid color-mix(in srgb, var(--contrast-sidebar-border) 45%, transparent);
@@ -390,21 +595,274 @@ li:has(> [data-sidebar-row]) {
   width: 1.75rem;
   height: 1.75rem;
   color: var(--sidebar-muted-foreground, var(--muted-foreground));
-  background-color: color-mix(in srgb, var(--fork-glass-base) 28%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 30%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 3%);
-  border-radius: 9999px;
-  corner-shape: round;
+  background-color: transparent;
+  box-shadow: none;
+  border-radius: var(--control-radius);
+  transition:
+    background-color 0.18s ease-out,
+    box-shadow 0.18s ease-out,
+    color 0.18s ease-out;
 }
 
 [data-slot="sidebar-footer"] [data-sidebar="menu-button"][data-size="icon"]:hover {
-  background-color: color-mix(in srgb, var(--fork-glass-base) 45%, transparent);
+  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
   color: var(--sidebar-foreground);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 50%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 6%),
     0 4px 16px -8px rgb(0 0 0 / 40%);
+}
+
+[data-slot="sidebar-footer"] [data-sidebar="menu-button"][data-size="icon"]:focus-visible {
+  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ring) 70%, transparent);
+}
+
+/*
+ * Fork skin wordmark (Settings → Appearance → Fork skin): a renamed logo renders as
+ * text wherever the stock SVG did. The call site's height classes still bound the box;
+ * the weight and tracking are the mark's own, one size that reads right at both the
+ * h-3 standalone-page mark and the sidebar header.
+ */
+[data-fork-wordmark] {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 680;
+  font-size: 0.78rem;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/*
+ * A custom wordmark replaces the whole brand name, so the stock "Code" that follows
+ * the mark (sidebar header, standalone pages) would read "Ajay Code Code". Stamped
+ * data-fork-brand-suffix on those two spans; hide it whenever a wordmark renders.
+ */
+[data-fork-wordmark] + [data-fork-brand-suffix] {
+  display: none;
+}
+
+/*
+ * The question owns the composer (Ajay, 2026-12-11: "transform the whole composer
+ * into the question card with premium animation, smooth apple like, no functionality
+ * loss, unibody feel"). Pure CSS: :has() notices the question banner (upstream stamps
+ * data-pending-user-input-toggle on it) and the form springs to the card's width; the
+ * drawer rises in on upstream's own spring; option rows become frosted squircles that
+ * stagger in. Nothing structural changes — typing stays the custom answer, digits
+ * still pick, the multi-question counter and dismiss stay put.
+ */
+[data-chat-composer-form] {
+  transition: max-width 0.5s var(--ease-spring);
+}
+
+[data-chat-composer-form]:has([data-pending-user-input-toggle]) {
+  max-width: min(38rem, 100%);
+}
+
+[data-chat-composer-form]:has([data-pending-user-input-toggle]) [data-chat-composer-top-drawer] {
+  animation: fork-question-in 0.42s var(--ease-spring) both;
+}
+
+@keyframes fork-question-in {
+  from {
+    opacity: 0;
+    transform: translateY(9px) scale(0.985);
+  }
+}
+
+/* Option rows: glass squircles, rising in one after another (40ms apart). */
+[data-chat-composer-top-drawer] button[aria-pressed] {
+  border-radius: var(--control-radius);
+  transition:
+    background-color 0.15s ease-out,
+    box-shadow 0.15s ease-out,
+    opacity 0.2s ease-out;
+  animation: fork-option-in 0.34s var(--ease-spring) both;
+  animation-delay: 60ms;
+}
+
+[data-chat-composer-top-drawer] button[aria-pressed]:nth-of-type(2) {
+  animation-delay: 100ms;
+}
+
+[data-chat-composer-top-drawer] button[aria-pressed]:nth-of-type(3) {
+  animation-delay: 140ms;
+}
+
+[data-chat-composer-top-drawer] button[aria-pressed]:nth-of-type(4) {
+  animation-delay: 180ms;
+}
+
+[data-chat-composer-top-drawer] button[aria-pressed]:nth-of-type(5) {
+  animation-delay: 220ms;
+}
+
+[data-chat-composer-top-drawer] button[aria-pressed]:nth-of-type(6) {
+  animation-delay: 260ms;
+}
+
+@keyframes fork-option-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+[data-chat-composer-top-drawer] button[aria-pressed]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 45%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 5%);
+}
+
+[data-chat-composer-top-drawer] button[aria-pressed][aria-pressed="true"] {
+  background-color: color-mix(
+    in srgb,
+    var(--fork-glass-base) var(--fork-glass-active),
+    transparent
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ring) 45%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+/*
+ * Design mode (Ajay, 2026-12-11: "cursor does its design mode. with composer over the
+ * server preview so user can type comments and annotations etc with composer right
+ * there without switching back to session. even if the browser preview is full
+ * screen"). Extends upstream's annotate feature (the pencil chip now sits over the
+ * page, bottom-center) and renames it — no rebuild: the slab writes into the live
+ * composer draft and presses its send button. Glass from the fork ladder, spring
+ * entrance; Esc closes, Enter sends, Shift+Enter breaks the line.
+ */
+[data-fork-design-composer-chip] {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--muted-foreground);
+  border-radius: 9999px;
+  corner-shape: round;
+  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-rest), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 45%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 5%),
+    0 12px 32px -12px rgb(0 0 0 / 45%);
+  transition:
+    color 0.18s ease-out,
+    background-color 0.18s ease-out,
+    box-shadow 0.18s ease-out;
+}
+
+[data-fork-design-composer-chip]:hover {
+  color: var(--foreground);
+  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 65%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 16px 40px -14px rgb(0 0 0 / 50%);
+}
+
+[data-fork-design-composer] {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  width: min(34rem, calc(100% - 2rem));
+  padding: 0.625rem 0.625rem 0.625rem 0.875rem;
+  border-radius: var(--fork-radius);
+  background-color: color-mix(
+    in srgb,
+    var(--fork-glass-base) var(--fork-glass-active),
+    transparent
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(var(--glass-saturation))
+    brightness(var(--fork-glass-brightness));
+  backdrop-filter: blur(24px) saturate(var(--glass-saturation))
+    brightness(var(--fork-glass-brightness));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 50%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 24px 64px -20px rgb(0 0 0 / 55%);
+  animation: fork-question-in 0.42s var(--ease-spring) both;
+}
+
+[data-fork-design-composer-input] {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 2.25rem;
+}
+
+[data-fork-design-composer-input]::placeholder {
+  color: var(--muted-foreground);
+}
+
+[data-fork-design-composer-send],
+[data-fork-design-composer-close] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--muted-foreground);
+  border-radius: 9999px;
+  corner-shape: round;
+  transition:
+    color 0.15s ease-out,
+    background-color 0.15s ease-out,
+    box-shadow 0.15s ease-out;
+}
+
+[data-fork-design-composer-send] {
+  color: var(--foreground);
+  background-color: color-mix(in srgb, var(--primary) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+[data-fork-design-composer-send]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+[data-fork-design-composer-send]:disabled {
+  color: var(--muted-foreground);
+  background-color: color-mix(in srgb, var(--fork-glass-base) 30%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 30%, transparent);
+}
+
+[data-fork-design-composer-close]:hover {
+  color: var(--foreground);
+  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-chat-composer-form],
+  [data-chat-composer-top-drawer] button[aria-pressed],
+  [data-fork-design-composer] {
+    animation: none;
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -416,4 +874,172 @@ li:has(> [data-sidebar-row]) {
   [data-sidebar-row] {
     transition: none;
   }
+}
+
+/* ─── Fork update pill (sidebar, Phase F) ───────────────────────────────────
+   Joins the pill slot above the utility menu. Glass-rest tier at rest, lift on
+   hover, accent icon; the popover is the upstream panel with fork typography. */
+[data-fork-update-pill] {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+[data-fork-update-trigger] {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  height: 2rem;
+  padding: 0 0.625rem;
+  border-radius: var(--control-radius, 0.625rem);
+  background: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-rest), transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation))
+    brightness(var(--fork-glass-brightness));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation))
+    brightness(var(--fork-glass-brightness));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 32%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 4%);
+  color: var(--sidebar-foreground, var(--foreground));
+  font-size: 0.75rem;
+  font-weight: 520;
+  letter-spacing: -0.006em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition:
+    background 0.18s ease-out,
+    box-shadow 0.18s ease-out;
+}
+
+[data-fork-update-trigger] > svg {
+  flex: none;
+  color: var(--primary);
+  filter: drop-shadow(
+    0 0 6px color-mix(in oklch, var(--primary) 40%, transparent)
+      calc(0.5 * var(--fork-glow-scale, 1))
+  );
+  transition: filter 0.18s ease-out;
+}
+
+[data-fork-update-trigger]:hover {
+  background: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 60%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+[data-fork-update-trigger]:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 60%, transparent),
+    inset 0 0 0 2px color-mix(in oklch, var(--ring) 70%, transparent);
+}
+
+[data-fork-update-trigger] > [data-fork-update-label] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-fork-update-dismiss] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: calc(var(--control-radius, 0.625rem) - 0.1875rem);
+  color: var(--sidebar-foreground, var(--foreground));
+  opacity: 0;
+  transition:
+    opacity 0.18s ease-out,
+    background 0.18s ease-out,
+    color 0.18s ease-out;
+  cursor: pointer;
+}
+
+[data-fork-update-pill]:hover [data-fork-update-dismiss] {
+  opacity: 1;
+}
+
+[data-fork-update-dismiss]:hover {
+  background: var(--fork-glass-hover);
+  color: var(--foreground);
+}
+
+[data-fork-update-dismiss]:focus-visible {
+  opacity: 1;
+  outline: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ring) 70%, transparent);
+}
+
+[data-fork-update-popover] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  max-width: 21rem;
+  padding: 0.875rem 0.875rem 0.75rem;
+}
+
+[data-fork-update-popover-head] {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+[data-fork-update-popover-title] {
+  font-size: 0.8125rem;
+  font-weight: 640;
+  letter-spacing: -0.008em;
+}
+
+[data-fork-update-popover-date] {
+  font-size: 0.6875rem;
+  font-weight: 480;
+  color: var(--muted-foreground);
+}
+
+[data-fork-update-popover-behind] {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--sidebar-foreground, var(--foreground));
+}
+
+[data-fork-update-popover-highlights] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+}
+
+[data-fork-update-popover-highlights] li {
+  position: relative;
+  padding-left: 0.875rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+[data-fork-update-popover-highlights] li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.5em;
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 2px;
+  background: color-mix(in oklch, var(--primary) 55%, transparent);
+}
+
+[data-fork-update-popover-actions] {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-top: 0.125rem;
 }

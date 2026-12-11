@@ -72,6 +72,7 @@ import { effectiveShortcutsForCommand, shortcutLabelForCommand } from "~/keybind
 import { randomUUID } from "~/lib/utils";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { PreviewAnnotationSpeech } from "./PreviewAnnotationSpeech";
+import { ForkPreviewComposer } from "../../fork-preview-composer";
 import { previewBridge } from "./previewBridge";
 import { subscribePreviewAction } from "./previewActionBus";
 import { closePreviewSession } from "./closePreviewSession";
@@ -857,7 +858,7 @@ export function PreviewView({
           stackedThreadToast({
             type: "error",
             title: gt`Could not capture the picked element`,
-            description: gt`The annotation was kept without the screenshot.`,
+            description: gt`The design note was kept without the screenshot.`,
           }),
         );
       }
@@ -1156,6 +1157,7 @@ export function PreviewView({
           <ZoomIndicator zoomFactor={desktopOverlay.zoomFactor} />
         ) : null}
         {desktopSlotShown ? null : pageOverlays}
+        {runtimeTabId && snapshot ? <ForkPreviewComposer threadRef={threadRef} /> : null}
         {navStatus._tag === "LoadFailed" && navStatus.download ? (
           <div className="absolute inset-0 z-10 bg-background">
             <ServerTabFileNotShown
