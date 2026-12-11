@@ -23,6 +23,13 @@
         "files": ["apps/web/src/index.css"],
         "createdAt": "2026-12-12T02:20:00.000Z",
         "reason": "Ajay confirmed 2026-12-12: the --ease-spring token definition itself is intentional (single-overshoot ease-out-back spring, his 'premium animation smooth apple like' direction)"
+      },
+      {
+        "rule": "layout-transition",
+        "value": "max-width",
+        "files": ["apps/web/src/fork-theme.css"],
+        "createdAt": "2026-12-12T03:05:00.000Z",
+        "reason": "Ajay waived 2026-12-12 ('stop asking these suppress questions' — standing approval for fork-skin design intent): the question-card morph animates the composer form's max-width once (38rem spring); scaleX would distort placeholder text and a FLIP rig is disproportionate for a one-shot 44px shrink"
       }
     ]
   }

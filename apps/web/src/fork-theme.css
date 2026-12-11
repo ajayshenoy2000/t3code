@@ -145,12 +145,13 @@ svg.lucide {
  * every surface that opts in.
  */
 :root {
-  --fork-glass-rest: 50%;
-  --fork-glass-hover: 65%;
-  --fork-glass-active: 80%;
+  --fork-glass-rest: 66%;
+  --fork-glass-hover: 76%;
+  --fork-glass-active: 86%;
   --fork-glass-brightness: 1;
-  /* Upstream's --surface-raised is translucent white in light, and tier percentages
-     multiply that alpha away to nothing — so light frosts a solid base instead. */
+  /* Solid bases only: a translucent base (upstream's --surface-raised) multiplied by a tier
+     percentage mixes away to nothing, and the frost stops reading (Ajay, 2026-12-12, after the
+     dark rows read as bare transparency). */
   --fork-glass-base: white;
 }
 
@@ -160,16 +161,19 @@ html[data-theme-id]:not([data-theme-id=""]):not(.dark) {
 }
 
 .dark {
-  --fork-glass-rest: 36%;
-  --fork-glass-hover: 50%;
-  --fork-glass-active: 62%;
-  --fork-glass-brightness: 1.18;
-  --fork-glass-base: var(--surface-raised);
+  /* A solid mid-gray: milk light enough to read as a pane over the near-black canvas. */
+  --fork-glass-base: oklch(0.32 0.008 255);
+  --fork-glass-rest: 58%;
+  --fork-glass-hover: 68%;
+  --fork-glass-active: 78%;
+  --fork-glass-brightness: 1.1;
 }
 
 /*
  * Rows speak the composer's dialect: frosted squircle panes floating on the blueprint
  * canvas, warming with their agent's hue — a ring and a glow, never a painted bar.
+ * Rest is bare milk (Ajay, 2026-12-12: rows must read as semi-opaque frosted glass, and
+ * a resting outline makes them boxes, not glass); the pane edge returns on hover/active.
  * SidebarThreadRow stamps --fork-row-accent from the same provider entry its icon uses;
  * without an accent those layers collapse to transparent and the glass stays neutral.
  */
@@ -182,10 +186,21 @@ html[data-theme-id]:not([data-theme-id=""]):not(.dark) {
     brightness(var(--fork-glass-brightness));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation))
     brightness(var(--fork-glass-brightness));
-  /* The composer's border cue at rest: a faint pane edge plus a top catch-light. */
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 32%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+
+/*
+ * Shelf headers (Working / Snoozed / Settled) share the row attribute but are headers,
+ * not panes: never outlined (Ajay, 2026-12-12: "the settled bar doesnt need glass bar
+ * outline") and bare at rest so the label and count read as structure, not a card.
+ */
+[data-sidebar-row^="shelf:"] {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+[data-sidebar-row^="shelf:"]:hover {
+  background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
+  box-shadow: none;
 }
 
 /*
@@ -347,11 +362,12 @@ li:has(> [data-sidebar-row]) {
  * codex? provider sidebar, model list on main and bottom full width row is a effort
  * level meter/slider like codex, the entire model nice and clean and minimal"). DOM
  * and function stay upstream; the fork re-lays the docked picker out with a grid —
- * provider rail + model list on top, the effort column restyled as a full-width
- * segmented meter pinned to the bottom. Levels fill like a slider: every level left of
- * the selected one takes part of the accent, and the selected segment glows. The dead
- * "No effort levels" column (stamped [data-effort-empty]) still collapses; inner muted
- * surfaces stay transparent so the popup's glass shows through.
+ * provider rail + model list on top, the effort column restyled as a full-width bottom
+ * strip holding the centered dot meter (one label + pips, Ajay's 2026-12-12 reference)
+ * with option pills trailing. Levels read like a slider: pips left of the chosen one
+ * fill, and the chosen one is the large bright head. The dead "No effort levels"
+ * column (stamped [data-effort-empty]) still collapses; inner muted surfaces stay
+ * transparent so the popup's glass shows through.
  */
 [data-model-picker-effort]:has([data-effort-empty]) {
   display: none;
@@ -387,6 +403,7 @@ li:has(> [data-sidebar-row]) {
 [data-model-picker-docked] > [data-model-picker-effort] {
   grid-area: meter;
   width: 100%;
+  height: auto;
   min-height: 0;
   padding: 0.375rem 0.75rem 0.5rem;
   border-top: 1px solid color-mix(in srgb, var(--contrast-sidebar-border) 40%, transparent);
@@ -438,107 +455,140 @@ li:has(> [data-sidebar-row]) {
 }
 
 /*
- * The meter itself. Upstream renders the column as a heading over a vertical list; the
- * fork re-lays it as Codex's strip: heading left, levels as equal segments filling the
- * width, option rows (session mode, toggles) trailing as compact one-line pills. The
- * selected level fills instead of carrying a checkmark — it reads like a slider.
+ * The meter itself (Ajay, 2026-12-12, reference image): a centered dot meter like a
+ * volume indicator — small pips for the levels, filled up to the chosen one, the chosen
+ * one a large bright head — with one text label naming it. The cluster carries auto
+ * margins, so it stays centered whatever trails it (Ajay: "center aligned regardless of
+ * how many providers are connected"), and caps at 75% of the strip (25% shorter than
+ * the full-width row it replaces). The dots never wrap; the strip shrinks to a floor and
+ * beyond that only the pips that fit still show, faded at the cut.
  */
 [data-model-picker-effort] {
   display: flex;
   flex-direction: row;
-  align-items: stretch;
-  gap: 0.25rem;
-}
-
-[data-model-picker-effort] > div:first-child {
-  display: flex;
   align-items: center;
-  padding: 0.25rem 0 0.25rem 0.375rem;
-  border: 0;
+  gap: 0.5rem;
 }
 
-[data-model-picker-effort] > div:first-child > div {
-  height: auto;
-  border-bottom: 0;
-  transform: none;
-}
-
-[data-model-picker-effort] [role="radiogroup"] {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0;
-}
-
-[data-model-picker-effort] [role="radiogroup"] > div {
-  flex: 1 1 auto;
-  min-width: max-content;
-}
-
-[data-model-picker-effort] [data-effort-row] {
-  flex: 1 1 0;
-  width: auto;
-  height: 2rem;
+/* An options-only strip (no effort levels) centers its pills the same way. */
+[data-model-picker-effort]:not(:has([data-effort-meter])) {
   justify-content: center;
-  text-align: center;
+}
+
+[data-effort-meter] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-width: 0;
+  max-width: 75%;
+  margin: 0 auto;
+}
+
+[data-effort-meter-label] {
+  flex: none;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 560;
+  letter-spacing: -0.006em;
+  color: var(--foreground);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-effort-dots] {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 0.375rem;
-  border-radius: var(--control-radius);
-  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-rest), transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 32%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 4%);
+  min-width: 2.5rem;
+  overflow: hidden;
+  padding-right: 10px;
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 10px), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 10px), transparent);
+}
+
+[data-effort-dot] {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  corner-shape: round;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* The pip grows inside a fixed 1rem button, so neighbors never shift. */
+[data-effort-dot]::after {
+  content: "";
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  corner-shape: round;
+  background: color-mix(in srgb, var(--foreground) 26%, transparent);
   transition:
-    background-color 0.15s ease-out,
-    box-shadow 0.15s ease-out;
+    width 0.18s var(--ease-spring),
+    height 0.18s var(--ease-spring),
+    background-color 0.18s ease-out,
+    box-shadow 0.18s ease-out;
 }
 
-[data-model-picker-effort] [data-effort-row]:hover {
-  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
+[data-effort-dot]:hover:not(:disabled)::after {
+  background: color-mix(in srgb, var(--foreground) 48%, transparent);
+}
+
+/* Levels left of the chosen one read as traveled slider track. */
+[data-effort-dot][data-filled="true"]::after {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  background: color-mix(in srgb, var(--foreground) 62%, transparent);
+}
+
+[data-effort-dot][aria-checked="true"]::after {
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--foreground);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 55%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 6%);
+    0 0 0 0.1875rem color-mix(in srgb, var(--foreground) 10%, transparent),
+    0 0 10px color-mix(in oklch, var(--primary) 45%, transparent)
+      calc(0.6 * var(--fork-glow-scale, 1));
 }
 
-[data-model-picker-effort] [data-effort-row][aria-checked="true"] {
-  background-color: color-mix(in srgb, var(--primary) 16%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 8%);
+[data-effort-dot]:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ring) 70%, transparent);
 }
 
-/* Segments read by fill; a checkmark and the "Default" tag would fight the meter. */
-[data-model-picker-effort] [role="radiogroup"] [data-effort-row] svg {
-  display: none;
-}
-
-[data-model-picker-effort]
-  [role="radiogroup"]
-  [data-effort-row]:not([aria-checked="true"])
-  > span:last-child:not(:first-child) {
-  display: none;
+[data-effort-dot]:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
 /* Option rows (session mode, toggles) trail as compact one-line pills. */
-[data-model-picker-effort] [role="radiogroup"] + div {
+[data-effort-options] {
   display: flex;
   flex: 0 0 auto;
   flex-direction: row;
   align-items: center;
   gap: 0.25rem;
-  margin-top: 0;
-  border-top: 0;
-  padding-top: 0;
 }
 
-[data-model-picker-effort] [role="radiogroup"] + div > * {
+[data-effort-options] > * {
   height: 2rem;
   border-radius: var(--control-radius);
 }
 
-[data-model-picker-effort] [role="radiogroup"] + div [data-effort-row] {
+[data-effort-options] [data-effort-row] {
   flex: 0 0 auto;
   background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-rest), transparent);
   box-shadow:
@@ -546,7 +596,7 @@ li:has(> [data-sidebar-row]) {
     inset 0 1px 0 rgb(255 255 255 / 4%);
 }
 
-[data-model-picker-effort] [role="radiogroup"] + div [data-effort-row] > span:first-child {
+[data-effort-options] [data-effort-row] > span:first-child {
   flex-direction: row;
   align-items: baseline;
   gap: 0.375rem;

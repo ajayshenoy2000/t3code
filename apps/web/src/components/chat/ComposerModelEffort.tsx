@@ -8,8 +8,8 @@ import type { ProviderOptionDescriptor, RuntimeMode } from "@t3tools/contracts";
 import type { EffortDisplay } from "@t3tools/contracts/settings";
 import { getProviderOptionCurrentLabel } from "@t3tools/shared/model";
 import { msg, T, useGT, useMessages } from "gt-react";
-import { CheckIcon, ChevronRightIcon, ChevronUpIcon, WorkflowIcon } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react";
+import { ChevronRightIcon, ChevronUpIcon, WorkflowIcon } from "lucide-react";
+import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 
 import { m, type MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
@@ -26,7 +26,6 @@ import type { ComposerControlSize } from "./ComposerControl";
 import { ComposerPermissionsSection, type RuntimeModeOption } from "./ComposerFooterControls";
 import { composerFloatingLayerProps, focusCheckedPermission } from "./composerEventScope";
 import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
-import { DockedPickerContext } from "./ProviderModelPicker";
 import {
   getTraitsSectionVisibility,
   type TraitsSelectionInput,
@@ -186,62 +185,6 @@ export function describeComposerEffort(
 
 const COLUMN_ROW =
   "flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 rounded-sm px-2 text-left text-sm text-foreground outline-none hover:bg-foreground/[0.09] focus-visible:bg-foreground/[0.09] disabled:cursor-not-allowed disabled:opacity-64";
-const COLUMN_LABEL = "px-2 pt-1.5 pb-1 font-medium text-muted-foreground text-xs";
-
-function ColumnRow(props: {
-  label: string;
-  /** Shown on hover; the column is too narrow to print it under the label. */
-  description?: string | undefined;
-  selected: boolean;
-  /** The column's one tab stop: the selected level, else the first when none shows as selected. */
-  tabStop: boolean;
-  isDefault?: boolean | undefined;
-  disabled?: boolean;
-  onPick: () => void;
-}) {
-  const gt = useGT();
-  const rowProps = {
-    type: "button",
-    role: "radio",
-    "aria-checked": props.selected,
-    disabled: props.disabled,
-    "data-effort-row": true,
-    // Focus lands on a level after a model pick, and a typed letter finds one by its label.
-    "data-effort-level": props.label,
-    // Up and Down move between rows.
-    tabIndex: props.tabStop ? 0 : -1,
-    className: COLUMN_ROW,
-    onClick: props.onPick,
-  } as const;
-  const content = (
-    <>
-      <span className="min-w-0 flex-1 truncate">{props.label}</span>
-      {props.selected ? (
-        <>
-          {props.isDefault ? (
-            <span className="sr-only">{gt({ context: "marks the default option" })`Default`}</span>
-          ) : null}
-          <CheckIcon aria-hidden="true" className="size-3.5" />
-        </>
-      ) : props.isDefault ? (
-        <span className="text-muted-foreground/70 text-xs">
-          {gt({ context: "marks the default option" })`Default`}
-        </span>
-      ) : null}
-    </>
-  );
-  if (!props.description) return <button {...rowProps}>{content}</button>;
-  return (
-    <SharedTooltipTrigger
-      render={<button {...rowProps} />}
-      label={props.description}
-      side="right"
-      className="max-w-56"
-    >
-      {content}
-    </SharedTooltipTrigger>
-  );
-}
 
 function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
   const arrow = event.key === "ArrowDown" || event.key === "ArrowUp";
@@ -273,22 +216,19 @@ function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
   next.scrollIntoView({ block: "nearest" });
 }
 
-function EffortLevels(props: { traits: TraitsSelectionInput }) {
+function EffortMeterLevels(props: { traits: TraitsSelectionInput }) {
   const traits = useTraitsSelection(props.traits);
   const { effort, others } = columnControls(traits.selectDescriptors, traits.booleanDescriptors);
   if (traits.modelIsUnavailable) {
+    // A dead model only reports: the meter names its current settings, with no pips.
+    const value = traits.descriptors
+      .map((descriptor) => traits.currentLabel(descriptor))
+      .find(Boolean);
+    if (!value) return <NoEffortRow />;
     return (
-      <>
-        {traits.descriptors.map((descriptor) => {
-          const value = traits.currentLabel(descriptor);
-          return value ? (
-            <div key={descriptor.id}>
-              <div className={COLUMN_LABEL}>{descriptor.label}</div>
-              <div className="px-2 pb-1.5 text-muted-foreground/80 text-xs">{value}</div>
-            </div>
-          ) : null;
-        })}
-      </>
+      <div data-effort-meter>
+        <span data-effort-meter-label>{value}</span>
+      </div>
     );
   }
   if (!effort && others.length === 0) return <NoEffortRow />;
@@ -297,11 +237,9 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
     effort?.descriptor.id === traits.primarySelectDescriptor?.id && traits.ultrathinkInBodyText;
   return (
     <>
-      {effort ? <EffortRows control={effort} traits={traits} locked={locked} /> : null}
+      {effort ? <EffortDots control={effort} traits={traits} locked={locked} /> : null}
       {others.length > 0 ? (
-        <div
-          className={cn("flex flex-col gap-0.5", effort && "mt-1 border-t border-border/70 pt-1")}
-        >
+        <div data-effort-options>
           {others.map((control, index) =>
             control.kind === "boolean" ? (
               <OptionSwitchRow
@@ -327,52 +265,110 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
 
 type TraitsSelection = ReturnType<typeof useTraitsSelection>;
 
-function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; locked: boolean }) {
+/**
+ * One pip of the fork effort meter: a fixed 1rem button whose dot grows inside it, so
+ * neighbors never shift when a level changes. Focus and type-ahead reuse the effort
+ * column's contracts (data-effort-row / data-effort-level).
+ */
+function EffortDot(props: {
+  label: string;
+  description?: string | undefined;
+  selected: boolean;
+  /** A level left of the chosen one: reads as traveled slider track. */
+  filled?: boolean | undefined;
+  tabStop: boolean;
+  disabled?: boolean;
+  onPick: () => void;
+}) {
+  const buttonProps = {
+    type: "button",
+    role: "radio",
+    "aria-checked": props.selected,
+    "aria-label": props.label,
+    disabled: props.disabled,
+    "data-effort-row": true,
+    "data-effort-dot": true,
+    "data-filled": props.filled === true || undefined,
+    // Focus lands here after a model pick, and a typed letter finds a level by its label.
+    "data-effort-level": props.label,
+    tabIndex: props.tabStop ? 0 : -1,
+    onClick: props.onPick,
+  } as const;
+  if (!props.description) return <button {...buttonProps} />;
+  return (
+    <SharedTooltipTrigger
+      render={<button {...buttonProps} />}
+      label={props.description}
+      side="top"
+    />
+  );
+}
+
+function EffortDots(props: { control: ColumnControl; traits: TraitsSelection; locked: boolean }) {
   const gt = useGT();
   const messages = useMessages();
-  const { control, traits } = props;
+  const { control, traits, locked } = props;
   const { descriptor } = control;
   if (control.kind === "boolean") {
+    const on = descriptor.currentValue === true;
     return (
-      <div role="radiogroup" aria-label={descriptor.label} className="flex flex-col gap-0.5">
-        {([true, false] as const).map((value) => (
-          <ColumnRow
-            key={String(value)}
-            label={
-              value ? gt({ context: "option state" })`On` : gt({ context: "option state" })`Off`
-            }
-            selected={(control.descriptor.currentValue === true) === value}
-            tabStop={(control.descriptor.currentValue === true) === value}
-            onPick={() => traits.changeBoolean(descriptor.id, value)}
-          />
-        ))}
+      <div data-effort-meter>
+        <span data-effort-meter-label>
+          {on ? gt({ context: "option state" })`On` : gt({ context: "option state" })`Off`}
+        </span>
+        <div role="radiogroup" aria-label={descriptor.label} data-effort-dots>
+          {([true, false] as const).map((value) => {
+            const label = value
+              ? gt({ context: "option state" })`On`
+              : gt({ context: "option state" })`Off`;
+            const selected = on === value;
+            return (
+              <EffortDot
+                key={String(value)}
+                label={label}
+                description={`${descriptor.label}: ${label}`}
+                selected={selected}
+                tabStop={selected}
+                disabled={locked}
+                onPick={() => traits.changeBoolean(descriptor.id, value)}
+              />
+            );
+          })}
+        </div>
       </div>
     );
   }
-  const { locked } = props;
   const value = traits.selectValue(control.descriptor);
+  // Via `control`, not the destructured descriptor: only `control` is narrowed to select here.
   const choices = selectableProviderOptionChoices(control.descriptor);
-  // An "Ultrathink:" prefix selects a level the column does not offer.
+  // An "Ultrathink:" prefix selects a level the meter does not offer.
   const shown = choices.some((option) => option.id === value);
+  const activeIndex = choices.findIndex((option) => option.id === value);
+  const note = locked ? messages(ULTRATHINK_IN_BODY_NOTE) : null;
   return (
-    <div role="radiogroup" aria-label={descriptor.label} className="flex flex-col gap-0.5">
-      {locked ? (
-        <div className="px-2 pb-1.5 text-muted-foreground/80 text-xs">
-          {messages(ULTRATHINK_IN_BODY_NOTE)}
-        </div>
-      ) : null}
-      {choices.map((option, index) => (
-        <ColumnRow
-          key={option.id}
-          label={option.label}
-          selected={option.id === value}
-          tabStop={shown ? option.id === value : index === 0}
-          description={option.description}
-          isDefault={option.isDefault}
-          disabled={locked}
-          onPick={() => traits.changeSelect(control.descriptor, option.id)}
-        />
-      ))}
+    <div data-effort-meter>
+      {/* The meter's one text label: the chosen level, or the lock that holds them. */}
+      <span data-effort-meter-label>
+        {locked ? gt`Ultrathink` : (choices[activeIndex]?.label ?? choices[0]?.label ?? "")}
+      </span>
+      <div
+        role="radiogroup"
+        aria-label={note ? `${descriptor.label}. ${note}` : descriptor.label}
+        data-effort-dots
+      >
+        {choices.map((option, index) => (
+          <EffortDot
+            key={option.id}
+            label={option.label}
+            description={option.description}
+            selected={shown ? option.id === value : index === 0}
+            filled={shown && activeIndex >= 0 && index < activeIndex ? true : undefined}
+            tabStop={shown ? option.id === value : index === 0}
+            disabled={locked}
+            onPick={() => traits.changeSelect(control.descriptor, option.id)}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -547,43 +543,20 @@ function NoEffortRow() {
   );
 }
 
-/** The model picker's effort column: the selected model's levels and its other options. */
+/**
+ * The model picker's effort strip (fork): the dot meter plus the model's other options,
+ * laid out by fork-theme.css. The heading is gone — the meter's single label names the
+ * chosen level (Ajay, 2026-12-12: the meter replaces upstream's whole effort column).
+ */
 export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | null }) {
-  const gt = useGT();
-  const messages = useMessages();
-  const picker = use(DockedPickerContext);
-  const visibility = props.traits
-    ? getTraitsSectionVisibility({ ...props.traits, resolve: messages })
-    : null;
-  const controls =
-    props.traits && visibility
-      ? columnControls(visibility.selectDescriptors, visibility.booleanDescriptors)
-      : null;
   return (
-    <>
-      {/* Matches the search row's box, so one rule runs across the top of the popup. */}
-      <div className="shrink-0 px-3 pt-2.5">
-        <div className="flex h-8.25 -translate-y-px items-center gap-2 border-b border-border/70 pb-1.5 text-sm">
-          <span className="text-muted-foreground">
-            {controls?.effort?.descriptor.label ??
-              (controls?.others.length
-                ? gt({ context: "heading for model options" })`Options`
-                : gt({ context: "heading for reasoning effort levels" })`Effort`)}
-          </span>
-          <span className="ms-auto min-w-0 truncate text-muted-foreground text-xs">
-            {picker.modelLabel}
-          </span>
-        </div>
-      </div>
-      {/* pt-2.5 puts the first level on the same line as the first model. */}
-      <div
-        className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pt-2.5 pb-1.5"
-        // Capture, so Up and Down on an option row move rows instead of opening its menu.
-        onKeyDownCapture={moveBetweenRows}
-      >
-        {props.traits ? <EffortLevels traits={props.traits} /> : <NoEffortRow />}
-      </div>
-    </>
+    <div
+      className="flex min-h-0 w-full flex-row items-center"
+      // Capture, so Up and Down on an option row move rows instead of opening its menu.
+      onKeyDownCapture={moveBetweenRows}
+    >
+      {props.traits ? <EffortMeterLevels traits={props.traits} /> : <NoEffortRow />}
+    </div>
   );
 }
 
