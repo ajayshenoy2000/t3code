@@ -14,10 +14,12 @@
   --composer-accent: transparent;
 }
 
-/* Continuous corners everywhere (Chromium 139+); Safari/Firefox keep the plain radii. */
-*,
-*::before,
-*::after {
+/* Continuous corners everywhere (Chromium 139+); Safari/Firefox keep the plain radii.
+   The Fork skin's corner-style knob (fork-appearance.tsx) opts out to plain rounded
+   rectangles via html[data-fork-corners="plain"]. */
+html:not([data-fork-corners="plain"]) *,
+html:not([data-fork-corners="plain"]) *::before,
+html:not([data-fork-corners="plain"]) *::after {
   corner-shape: squircle;
 }
 
@@ -656,16 +658,12 @@ li:has(> [data-sidebar-row]) {
 }
 
 [data-slot="sidebar-footer"] [data-sidebar="menu-button"][data-size="icon"]:hover {
-  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
   color: var(--sidebar-foreground);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 50%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 6%),
-    0 4px 16px -8px rgb(0 0 0 / 40%);
 }
 
 [data-slot="sidebar-footer"] [data-sidebar="menu-button"][data-size="icon"]:focus-visible {
-  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ring) 70%, transparent);
 }
 
@@ -761,10 +759,7 @@ li:has(> [data-sidebar-row]) {
 }
 
 [data-chat-composer-top-drawer] button[aria-pressed]:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 45%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 5%);
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
 }
 
 [data-chat-composer-top-drawer] button[aria-pressed][aria-pressed="true"] {

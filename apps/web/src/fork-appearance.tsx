@@ -19,11 +19,13 @@ import {
 const STORAGE_KEY = "t3code:fork-skin:v1";
 
 type Roundness = "subtle" | "round" | "extra";
+type Corners = "squircle" | "plain";
 type Ink = "blueprint" | "graphite" | "violet" | "ember";
 type Glow = "soft" | "balanced" | "bold";
 
 interface ForkSkin {
   roundness: Roundness;
+  corners: Corners;
   ink: Ink;
   glow: Glow;
   wordmark: string;
@@ -31,15 +33,17 @@ interface ForkSkin {
 
 const DEFAULT_SKIN: ForkSkin = {
   roundness: "round",
+  corners: "squircle",
   ink: "blueprint",
   glow: "balanced",
   wordmark: "",
 };
 
+/* Apple-scale radii: the continuous corner-shape only reads once the radius gives it room. */
 const ROUNDNESS_VARS: Record<Roundness, [string, string]> = {
   subtle: ["0.5rem", "0.5rem"],
-  round: ["0.625rem", "0.625rem"],
-  extra: ["0.875rem", "0.75rem"],
+  round: ["1rem", "0.75rem"],
+  extra: ["1.25rem", "0.875rem"],
 };
 
 const GLOW_SCALE: Record<Glow, string> = { soft: "0.55", balanced: "1", bold: "1.5" };
@@ -54,8 +58,8 @@ const INK_VARS: Record<Ink, [string, string]> = {
 
 const ROUNDNESS_SWATCH: Record<Roundness, string> = {
   subtle: "4px",
-  round: "7px",
-  extra: "11px",
+  round: "10px",
+  extra: "14px",
 };
 
 const INK_SWATCH: Record<Ink, string> = {
@@ -75,6 +79,10 @@ function readSkin(): ForkSkin {
         parsed.roundness && parsed.roundness in ROUNDNESS_VARS
           ? parsed.roundness
           : DEFAULT_SKIN.roundness,
+      corners:
+        parsed.corners === "squircle" || parsed.corners === "plain"
+          ? parsed.corners
+          : DEFAULT_SKIN.corners,
       ink: parsed.ink && parsed.ink in INK_VARS ? parsed.ink : DEFAULT_SKIN.ink,
       glow: parsed.glow && parsed.glow in GLOW_SCALE ? parsed.glow : DEFAULT_SKIN.glow,
       wordmark: typeof parsed.wordmark === "string" ? parsed.wordmark : "",
@@ -93,6 +101,9 @@ function applySkin(skin: ForkSkin) {
   const [hue, chroma] = INK_VARS[skin.ink];
   root.setProperty("--fork-ink-h", hue);
   root.setProperty("--fork-ink-c", chroma);
+  // Plain corners drop the global squircle shape (fork-theme.css gates on this attribute).
+  if (skin.corners === "plain") document.documentElement.dataset.forkCorners = "plain";
+  else delete document.documentElement.dataset.forkCorners;
 }
 
 let current: ForkSkin = DEFAULT_SKIN;
@@ -171,6 +182,40 @@ export function ForkSkinSettingsSection() {
                   style={{ borderRadius: ROUNDNESS_SWATCH[level] }}
                 />
                 {level === "subtle" ? gt`Subtle` : level === "round" ? gt`Round` : gt`Extra`}
+              </Toggle>
+            ))}
+          </ToggleGroup>
+        }
+      />
+      <SettingsRow
+        title={gt`Corner shape`}
+        description={gt`Continuous Apple-style squircles, or plain rounded rectangles like Codex.`}
+        resetAction={
+          skin.corners !== DEFAULT_SKIN.corners ? (
+            <SettingResetButton
+              ariaLabel={gt`Reset corner shape to squircle`}
+              onClick={() => commit({ ...current, corners: DEFAULT_SKIN.corners })}
+            />
+          ) : null
+        }
+        control={
+          <ToggleGroup
+            aria-label={gt`Corner shape`}
+            variant="segmented"
+            value={[skin.corners]}
+            onValueChange={(next) => {
+              const corners = next[next.length - 1];
+              if (corners === "squircle" || corners === "plain") commit({ ...current, corners });
+            }}
+          >
+            {(["squircle", "plain"] as const).map((mode) => (
+              <Toggle key={mode} value={mode}>
+                <span
+                  aria-hidden
+                  className="me-1.5 inline-block size-2.5 border border-current/60"
+                  style={{ borderRadius: mode === "squircle" ? "5px" : "2px" }}
+                />
+                {mode === "squircle" ? gt`Apple squircle` : gt`Rounded`}
               </Toggle>
             ))}
           </ToggleGroup>
