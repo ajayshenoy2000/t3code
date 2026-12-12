@@ -30,6 +30,13 @@
         "files": ["apps/web/src/fork-theme.css"],
         "createdAt": "2026-12-12T03:05:00.000Z",
         "reason": "Ajay waived 2026-12-12 ('stop asking these suppress questions' — standing approval for fork-skin design intent): the question-card morph animates the composer form's max-width once (38rem spring); scaleX would distort placeholder text and a FLIP rig is disproportionate for a one-shot 44px shrink"
+      },
+      {
+        "rule": "codex-grid-background",
+        "value": "*",
+        "files": ["apps/web/src/fork-theme.css"],
+        "createdAt": "2026-12-12T17:22:54.470Z",
+        "reason": "Fork blueprint canvas (Ajay, 2026-12-11 direction): the sidebar IS a deliberate blueprint/grid surface, phase-aligned to upstream's stage art; the rule's own carve-out covers real blueprint surfaces. Standing waiver 2026-12-12 for fork-skin design intent."
       }
     ]
   }
