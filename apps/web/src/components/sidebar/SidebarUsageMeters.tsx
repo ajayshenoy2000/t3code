@@ -242,7 +242,7 @@ function UsageMeterPanel({
     0,
   );
   return (
-    <div className="flex flex-col gap-2.5 text-xs">
+    <div className="flex w-60 flex-col gap-2.5 text-xs">
       <div className="flex items-center gap-2.5">
         <UsageMeterGlyph pool={pool} className="size-9" iconClassName="size-4" />
         <div className="flex min-w-0 flex-col gap-0.5">
@@ -314,10 +314,9 @@ function ActiveUsageMeterPopover({
     <PopoverPopup
       anchor={cardRef}
       side="top"
-      align="start"
+      align="center"
       sideOffset={6}
       padding="compact"
-      width="anchor"
       variant="bounce"
       aria-label={providerLabel(pool.driver)}
     >

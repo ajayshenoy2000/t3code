@@ -149,6 +149,7 @@ svg.lucide {
   --fork-glass-hover: 76%;
   --fork-glass-active: 86%;
   --fork-glass-brightness: 1;
+  --fork-glass-blur: calc(var(--glass-blur) * 2);
   /* Solid bases only: a translucent base (upstream's --surface-raised) multiplied by a tier
      percentage mixes away to nothing, and the frost stops reading (Ajay, 2026-12-12, after the
      dark rows read as bare transparency). */
@@ -161,12 +162,12 @@ html[data-theme-id]:not([data-theme-id=""]):not(.dark) {
 }
 
 .dark {
-  /* A solid mid-gray: milk light enough to read as a pane over the near-black canvas. */
-  --fork-glass-base: oklch(0.32 0.008 255);
+  /* A solid low-value gray: dark enough that the pane never reads as white over the canvas. */
+  --fork-glass-base: oklch(0.24 0.012 255);
   --fork-glass-rest: 58%;
   --fork-glass-hover: 68%;
   --fork-glass-active: 78%;
-  --fork-glass-brightness: 1.1;
+  --fork-glass-brightness: 1.05;
 }
 
 /*
@@ -182,9 +183,9 @@ html[data-theme-id]:not([data-theme-id=""]):not(.dark) {
     box-shadow 0.2s ease-out,
     background-color 0.2s ease-out;
   background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-rest), transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation))
+  -webkit-backdrop-filter: blur(var(--fork-glass-blur)) saturate(var(--glass-saturation))
     brightness(var(--fork-glass-brightness));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation))
+  backdrop-filter: blur(var(--fork-glass-blur)) saturate(var(--glass-saturation))
     brightness(var(--fork-glass-brightness));
 }
 
