@@ -796,6 +796,49 @@ li:has(> [data-sidebar-row]) {
 }
 
 /*
+ * Fork viewport quick-toggle (Ajay, 2026-12-13): Desktop/Mobile segments beside the
+ * preview's menu. Plain tints only — a chrome control is not a hero surface.
+ */
+[data-fork-viewport-toggle] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin-inline-end: 0.25rem;
+  padding: 0.125rem;
+  border-radius: var(--fork-control-radius);
+  background-color: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+[data-fork-viewport-segment] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.5rem;
+  color: var(--muted-foreground);
+  border-radius: calc(var(--fork-control-radius) - 0.125rem);
+  cursor: pointer;
+  transition:
+    color 0.15s ease-out,
+    background-color 0.15s ease-out;
+}
+
+[data-fork-viewport-segment]:hover {
+  color: var(--foreground);
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+
+[data-fork-viewport-segment][aria-pressed="true"] {
+  color: var(--foreground);
+  background-color: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+[data-fork-viewport-segment] svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/*
  * Design mode (Ajay, 2026-12-11: "cursor does its design mode. with composer over the
  * server preview so user can type comments and annotations etc with composer right
  * there without switching back to session. even if the browser preview is full
