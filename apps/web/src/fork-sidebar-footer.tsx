@@ -1,44 +1,43 @@
 /*
- * Fork sidebar footer account chip (Ajay's fork). Sits left in the footer row, ahead
- * of the utility icons: a glass avatar button (opens Settings) plus the name from
- * fork-config. Rendered by a one-line stamp in SidebarChrome; styled by fork-theme.css.
+ * Fork footer account row (Ajay's fork): avatar, name and settings gear as one button that
+ * opens Settings (Ajay, 2026-12-13: "the whole profile icon name and setting button should be
+ * one area"). Rendered by a stamp in SidebarChrome; the skin lives in fork-theme.css.
  */
 
 import { useNavigate } from "@tanstack/react-router";
-import { CircleUserRoundIcon } from "lucide-react";
+import { CircleUserRoundIcon, SettingsIcon } from "lucide-react";
 
 import { forkAccount } from "./fork-config";
-import { SidebarMenuButton } from "./components/ui/sidebar";
 import { SharedTooltipTrigger } from "./components/ui/shared-tooltip";
-import { useMessages, msg } from "gt-react";
+import { useGT } from "gt-react";
 
 export function ForkSidebarFooterAccount() {
-  const m = useMessages();
+  const gt = useGT();
   const navigate = useNavigate();
   return (
-    <div data-slot="fork-footer-account" className="flex min-w-0 flex-1 items-center gap-1.5">
-      <SharedTooltipTrigger
-        render={
-          <SidebarMenuButton
-            aria-label={m(msg("Account"))}
-            className="shrink-0"
-            size="icon"
-            onClick={() => {
-              void navigate({ to: "/settings" });
-            }}
+    <SharedTooltipTrigger
+      render={
+        <button
+          type="button"
+          data-slot="fork-footer-account"
+          aria-label={gt`Settings`}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-sidebar-foreground"
+          onClick={() => {
+            void navigate({ to: "/settings" });
+          }}
+        >
+          <CircleUserRoundIcon className="size-4.5 shrink-0" />
+          <span
+            className="min-w-0 truncate text-xs font-medium text-foreground/80"
+            style={{ userSelect: "none" }}
           >
-            <CircleUserRoundIcon className="size-4.5" />
-          </SidebarMenuButton>
-        }
-        label={m(msg("Account"))}
-        side="top"
-      />
-      <span
-        className="min-w-0 truncate text-xs font-medium text-foreground/80"
-        style={{ userSelect: "none" }}
-      >
-        {forkAccount.name}
-      </span>
-    </div>
+            {forkAccount.name}
+          </span>
+          <SettingsIcon className="ms-auto size-4 shrink-0 text-sidebar-muted-foreground" />
+        </button>
+      }
+      label={gt`Settings`}
+      side="top"
+    />
   );
 }

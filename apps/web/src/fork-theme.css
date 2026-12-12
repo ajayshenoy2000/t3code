@@ -180,7 +180,7 @@ html[data-theme-id]:not([data-theme-id=""]):not(.dark) {
  * SidebarThreadRow stamps --fork-row-accent from the same provider entry its icon uses;
  * without an accent those layers collapse to transparent and the glass stays neutral.
  */
-[data-sidebar-row] {
+[data-sidebar-row]:not([data-sidebar-row^="shelf:"]) {
   transition:
     box-shadow 0.2s ease-out,
     background-color 0.2s ease-out;
@@ -195,10 +195,14 @@ html[data-theme-id]:not([data-theme-id=""]):not(.dark) {
  * Shelf headers (Working / Snoozed / Settled) share the row attribute but are headers,
  * not panes: never outlined (Ajay, 2026-12-12: "the settled bar doesnt need glass bar
  * outline") and bare at rest so the label and count read as structure, not a card.
+ * They also opt out of the frost system entirely — glass is for hero components only
+ * (Ajay, 2026-12-13: "why does this become glass on hover? stop adding glass everywhere").
  */
 [data-sidebar-row^="shelf:"] {
   background-color: transparent;
   box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 [data-sidebar-row^="shelf:"]:hover {
@@ -216,7 +220,7 @@ li:has(> [data-sidebar-row]) {
   content-visibility: visible;
 }
 
-[data-sidebar-row]:hover {
+[data-sidebar-row]:not([data-sidebar-row^="shelf:"]):hover {
   background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 60%, transparent),
@@ -237,7 +241,7 @@ li:has(> [data-sidebar-row]) {
 }
 
 /* Keyboard focus keeps a visible ring even though our shadows replace upstream's. */
-[data-sidebar-row]:focus-visible {
+[data-sidebar-row]:not([data-sidebar-row^="shelf:"]):focus-visible {
   background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
   box-shadow:
     inset 0 0 0 2px color-mix(in srgb, var(--ring) 70%, transparent),
@@ -667,6 +671,24 @@ li:has(> [data-sidebar-row]) {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ring) 70%, transparent);
 }
 
+/* Unified account row (fork-sidebar-footer.tsx): avatar + name + settings gear as one
+   surface. Plain tint on hover — glass is hero-only (Ajay, 2026-12-13). */
+[data-slot="fork-footer-account"] {
+  min-height: 2rem;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--fork-control-radius);
+}
+
+[data-slot="fork-footer-account"]:hover {
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+
+[data-slot="fork-footer-account"]:focus-visible {
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ring) 70%, transparent);
+}
+
 /*
  * Fork skin wordmark (Settings → Appearance → Fork skin): a renamed logo renders as
  * text wherever the stock SVG did. The call site's height classes still bound the box;
@@ -777,47 +799,11 @@ li:has(> [data-sidebar-row]) {
  * Design mode (Ajay, 2026-12-11: "cursor does its design mode. with composer over the
  * server preview so user can type comments and annotations etc with composer right
  * there without switching back to session. even if the browser preview is full
- * screen"). Extends upstream's annotate feature (the pencil chip now sits over the
- * page, bottom-center) and renames it — no rebuild: the slab writes into the live
- * composer draft and presses its send button. Glass from the fork ladder, spring
- * entrance; Esc closes, Enter sends, Shift+Enter breaks the line.
+ * screen"), Cursor agents-window anatomy (Ajay, 2026-12-13: "build it exactly like
+ * cursor agents window UI. composer as is on the preview at the bottom"): slim glass
+ * bar docked bottom-center — pen glyph left, send arrow right. The composer is a hero
+ * component, so its glass is earned. Enter sends, Shift+Enter breaks the line, Esc blurs.
  */
-[data-fork-design-composer-chip] {
-  position: absolute;
-  bottom: 1rem;
-  left: 50%;
-  translate: -50% 0;
-  z-index: 30;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  color: var(--muted-foreground);
-  border-radius: 9999px;
-  corner-shape: round;
-  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-rest), transparent);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 45%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 5%),
-    0 12px 32px -12px rgb(0 0 0 / 45%);
-  transition:
-    color 0.18s ease-out,
-    background-color 0.18s ease-out,
-    box-shadow 0.18s ease-out;
-}
-
-[data-fork-design-composer-chip]:hover {
-  color: var(--foreground);
-  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 65%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 7%),
-    0 16px 40px -14px rgb(0 0 0 / 50%);
-}
-
 [data-fork-design-composer] {
   position: absolute;
   bottom: 1rem;
@@ -825,11 +811,11 @@ li:has(> [data-sidebar-row]) {
   translate: -50% 0;
   z-index: 30;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 0.5rem;
-  width: min(34rem, calc(100% - 2rem));
-  padding: 0.625rem 0.625rem 0.625rem 0.875rem;
-  border-radius: var(--fork-radius);
+  width: min(42rem, calc(100% - 2rem));
+  padding: 0.375rem 0.375rem 0.375rem 0.75rem;
+  border-radius: calc(var(--fork-radius) + 0.25rem);
   background-color: color-mix(
     in srgb,
     var(--fork-glass-base) var(--fork-glass-active),
@@ -846,60 +832,59 @@ li:has(> [data-sidebar-row]) {
   animation: fork-question-in 0.42s var(--ease-spring) both;
 }
 
+[data-fork-design-composer-pen] {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted-foreground);
+}
+
 [data-fork-design-composer-input] {
   flex: 1 1 0;
   min-width: 0;
-  height: 2.25rem;
+  height: 2rem;
   padding: 0;
+  display: block;
   border: 0;
   outline: none;
   resize: none;
   background: transparent;
   color: var(--foreground);
   font-size: 0.875rem;
-  line-height: 2.25rem;
+  line-height: 2rem;
+  max-height: 8rem;
+  overflow-y: auto;
 }
 
 [data-fork-design-composer-input]::placeholder {
   color: var(--muted-foreground);
 }
 
-[data-fork-design-composer-send],
-[data-fork-design-composer-close] {
+[data-fork-design-composer-send] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 2.25rem;
-  height: 2.25rem;
-  color: var(--muted-foreground);
+  width: 2rem;
+  height: 2rem;
+  color: var(--primary-foreground);
   border-radius: 9999px;
   corner-shape: round;
+  background-color: var(--primary);
   transition:
     color 0.15s ease-out,
     background-color 0.15s ease-out,
     box-shadow 0.15s ease-out;
 }
 
-[data-fork-design-composer-send] {
-  color: var(--foreground);
-  background-color: color-mix(in srgb, var(--primary) 18%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
-}
-
 [data-fork-design-composer-send]:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--primary) 28%, transparent);
+  background-color: color-mix(in srgb, var(--primary) 85%, white);
 }
 
 [data-fork-design-composer-send]:disabled {
   color: var(--muted-foreground);
   background-color: color-mix(in srgb, var(--fork-glass-base) 30%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--contrast-sidebar-border) 30%, transparent);
-}
-
-[data-fork-design-composer-close]:hover {
-  color: var(--foreground);
-  background-color: color-mix(in srgb, var(--fork-glass-base) var(--fork-glass-hover), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

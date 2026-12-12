@@ -3,6 +3,7 @@ import type { ServerProvider } from "@t3tools/contracts";
 import {
   collectLimitAccounts,
   collectLimitPools,
+  type LimitAccount,
   type LimitPool,
   type LimitPoolWindow,
   paceRemainingPercent,
@@ -54,6 +55,22 @@ function providerLabel(driver: ServerProvider["driver"]): string {
   return providerClients.get(driver)?.label ?? String(driver);
 }
 
+/*
+ * Fork stamp (Ajay, 2026-12-13): meters are account-scoped — one ring per connected account,
+ * as many as fit, identified by the account's own initials badge and accent color (upstream's
+ * chat-row pattern), not manual letters that go stale. Single-account providers are unchanged.
+ */
+interface UsageMeterRing {
+  readonly key: string;
+  readonly account: LimitAccount;
+  readonly badge: boolean;
+  readonly pool: LimitPool;
+}
+
+function accountLabel(account: LimitAccount): string {
+  return account.displayName ?? account.email ?? providerLabel(account.driver);
+}
+
 /** One ring is one allowance, and its arc is what is left of it. */
 function UsageRing({
   window: limitWindow,
@@ -86,10 +103,14 @@ function UsageRing({
 
 function UsageMeterGlyph({
   pool,
+  account,
+  badge,
   className,
   iconClassName,
 }: {
   readonly pool: LimitPool;
+  readonly account?: LimitAccount | undefined;
+  readonly badge?: boolean | undefined;
   readonly className?: string | undefined;
   readonly iconClassName: string;
 }) {
@@ -107,7 +128,9 @@ function UsageMeterGlyph({
       </svg>
       <ProviderInstanceIcon
         driverKind={pool.driver}
-        displayName={providerLabel(pool.driver)}
+        displayName={account ? accountLabel(account) : providerLabel(pool.driver)}
+        accentColor={account?.accentColor}
+        showBadge={badge === true}
         iconClassName={iconClassName}
       />
     </span>
@@ -117,16 +140,21 @@ function UsageMeterGlyph({
 /** One meter button: hovering opens the panel, clicking goes to the usage page. */
 function UsageMeter({
   pool,
+  account,
+  badge,
   handle,
   onOpenUsage,
 }: {
   readonly pool: LimitPool;
-  readonly handle: ReturnType<typeof PopoverCreateHandle<ServerProvider["driver"]>>;
+  readonly account: LimitAccount;
+  readonly badge: boolean;
+  readonly handle: ReturnType<typeof PopoverCreateHandle<string>>;
   readonly onOpenUsage: () => void;
 }) {
   const gt = useGT();
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
-  const label = providerLabel(pool.driver);
+  // Fork stamp: badged rings speak for one account, so the label names the account.
+  const label = badge ? accountLabel(account) : providerLabel(pool.driver);
   const description = usageMeterWindows(pool)
     .map((window) =>
       showUsed
@@ -137,21 +165,27 @@ function UsageMeter({
   return (
     <PopoverTrigger
       handle={handle}
-      payload={pool.driver}
+      payload={account.key}
       openOnHover
       delay={OPEN_INTENT_MS}
       closeDelay={CLOSE_DELAY_MS}
       render={
         <button
           type="button"
-          data-sidebar-usage-meter={pool.driver}
+          data-sidebar-usage-meter={account.key}
           aria-label={`${label}, ${description}`}
           onClick={onOpenUsage}
           className="relative grid size-8 shrink-0 cursor-pointer place-items-center rounded-full outline-none transition-colors hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-sidebar-row-active data-[popup-open]:bg-sidebar-row-hover"
         />
       }
     >
-      <UsageMeterGlyph pool={pool} className="size-8" iconClassName="size-3.5" />
+      <UsageMeterGlyph
+        pool={pool}
+        account={account}
+        badge={badge}
+        className="size-8"
+        iconClassName="size-3.5"
+      />
     </PopoverTrigger>
   );
 }
@@ -226,12 +260,14 @@ function UsageMeterWindow({
   );
 }
 
-/** The panel spells out one provider, so it remounts per provider and reads the clock once. */
+/** The panel spells out one account, so it remounts per account and reads the clock once. */
 function UsageMeterPanel({
   pool,
+  account,
   onOpenUsage,
 }: {
   readonly pool: LimitPool;
+  readonly account?: LimitAccount | undefined;
   readonly onOpenUsage: () => void;
 }) {
   const [now] = useState(() => Date.now());
@@ -241,15 +277,25 @@ function UsageMeterPanel({
     (sum, account) => sum + (account.limits.resetCredits?.availableCount ?? 0),
     0,
   );
+  // Fork stamp: an account-scoped panel names the account; provider and plan sit beneath it.
+  const subtitle = account ? [plan, providerLabel(pool.driver)].filter(Boolean).join(" · ") : plan;
   return (
     <div className="flex w-60 flex-col gap-2.5 text-xs">
       <div className="flex items-center gap-2.5">
-        <UsageMeterGlyph pool={pool} className="size-9" iconClassName="size-4" />
+        <UsageMeterGlyph
+          pool={pool}
+          account={account}
+          badge={account !== undefined}
+          className="size-9"
+          iconClassName="size-4"
+        />
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-sm font-medium text-foreground">
-            {providerLabel(pool.driver)}
+            {account ? accountLabel(account) : providerLabel(pool.driver)}
           </span>
-          {plan ? <span className="truncate text-2xs text-muted-foreground">{plan}</span> : null}
+          {subtitle ? (
+            <span className="truncate text-2xs text-muted-foreground">{subtitle}</span>
+          ) : null}
         </div>
       </div>
       <div className="flex flex-col gap-2.5 border-t border-border/60 pt-2.5">
@@ -283,33 +329,33 @@ function UsageMeterPanel({
 
 /**
  * Every meter shares one popup, so hovering another ring moves it instead of opening a second
- * one. The payload is the driver it currently describes; pools may have changed since.
+ * one. The payload is the account key of the ring it describes; rings may have changed since.
  */
 function ActiveUsageMeterPopover({
   handle,
   actions,
   cardRef,
-  pools,
-  driver,
+  rings,
+  accountKey,
   onOpenUsage,
 }: {
-  readonly handle: ReturnType<typeof PopoverCreateHandle<ServerProvider["driver"]>>;
+  readonly handle: ReturnType<typeof PopoverCreateHandle<string>>;
   readonly actions: RefObject<PopoverPrimitive.Root.Actions | null>;
   readonly cardRef: RefObject<HTMLDivElement | null>;
-  readonly pools: readonly LimitPool[];
-  readonly driver: ServerProvider["driver"];
+  readonly rings: readonly UsageMeterRing[];
+  readonly accountKey: string;
   readonly onOpenUsage: () => void;
 }) {
-  const pool = pools.find((candidate) => candidate.driver === driver) ?? null;
-  // The provider it describes is gone, so the popup has nothing left to describe: close it
-  // before paint and clear Base UI's open-trigger bookkeeping so the driver can reopen later.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the popup before paint when the provider it describes is gone
+  const ring = rings.find((candidate) => candidate.key === accountKey) ?? null;
+  // The account it describes is gone, so the popup has nothing left to describe: close it
+  // before paint and clear Base UI's open-trigger bookkeeping so the account can reopen later.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the popup before paint when the account it describes is gone
   useLayoutEffect(() => {
-    if (pool) return;
+    if (ring) return;
     handle.close();
     actions.current?.unmount();
-  }, [pool, handle, actions]);
-  if (!pool) return null;
+  }, [ring, handle, actions]);
+  if (!ring) return null;
   return (
     <PopoverPopup
       anchor={cardRef}
@@ -318,9 +364,13 @@ function ActiveUsageMeterPopover({
       sideOffset={6}
       padding="compact"
       variant="bounce"
-      aria-label={providerLabel(pool.driver)}
+      aria-label={ring.badge ? accountLabel(ring.account) : providerLabel(ring.pool.driver)}
     >
-      <UsageMeterPanel pool={pool} onOpenUsage={onOpenUsage} />
+      <UsageMeterPanel
+        pool={ring.pool}
+        account={ring.badge ? ring.account : undefined}
+        onOpenUsage={onOpenUsage}
+      />
     </PopoverPopup>
   );
 }
@@ -329,13 +379,27 @@ export const SidebarUsageMeters = memo(function SidebarUsageMeters() {
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
-  const [handle] = useState(() => PopoverCreateHandle<ServerProvider["driver"]>());
+  const [handle] = useState(() => PopoverCreateHandle<string>());
   const actions = useRef<PopoverPrimitive.Root.Actions | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   // A zero clock keeps the rings from repainting as time passes. The panel reads the clock when
   // it opens.
   const pools = collectLimitPools(collectLimitAccounts(presentations), 0);
-  if (pools.length === 0) return null;
+  // Fork stamp: one ring per account — a provider with several logins fans out into its own
+  // badged rings; single-account providers render exactly as before. The shared card still
+  // center-shrinks with its trailing fade, so only as many rings show as fit (Ajay's floor).
+  const rings: readonly UsageMeterRing[] = pools.flatMap((pool) =>
+    pool.accounts.map((account) => {
+      const badge = pool.accounts.length > 1 || account.accentColor !== undefined;
+      return {
+        key: account.key,
+        account,
+        badge,
+        pool: badge ? (collectLimitPools([account], 0)[0] ?? pool) : pool,
+      };
+    }),
+  );
+  if (rings.length === 0) return null;
 
   const openUsage = () => {
     handle.close();
@@ -357,8 +421,15 @@ export const SidebarUsageMeters = memo(function SidebarUsageMeters() {
             // rings overflow, so the fade only ever eats the trailing edge.
             className="mx-auto flex w-fit min-w-16 max-w-[75%] flex-nowrap items-center [justify-content:safe_center] gap-0.5 overflow-hidden rounded-(--control-radius) bg-sidebar-control-surface p-1 [mask-image:linear-gradient(to_right,black_calc(100%-10px),transparent)] group-data-[collapsible=icon]:hidden"
           >
-            {pools.map((pool) => (
-              <UsageMeter key={pool.driver} pool={pool} handle={handle} onOpenUsage={openUsage} />
+            {rings.map((ring) => (
+              <UsageMeter
+                key={ring.key}
+                pool={ring.pool}
+                account={ring.account}
+                badge={ring.badge}
+                handle={handle}
+                onOpenUsage={openUsage}
+              />
             ))}
           </div>
           {payload ? (
@@ -366,8 +437,8 @@ export const SidebarUsageMeters = memo(function SidebarUsageMeters() {
               handle={handle}
               actions={actions}
               cardRef={cardRef}
-              pools={pools}
-              driver={payload}
+              rings={rings}
+              accountKey={payload}
               onOpenUsage={openUsage}
             />
           ) : null}

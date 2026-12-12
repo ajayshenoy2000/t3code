@@ -1,13 +1,13 @@
 /*
- * Design mode composer (Ajay's fork): a floating glass slab over the preview panel so
- * comments happen where the page is, even fullscreen. Sending writes into the live
- * composer draft and presses its real send button, so it behaves exactly as the main
- * composer. Styled by fork-theme.css under [data-fork-design-composer].
+ * Design mode composer (Ajay's fork), Cursor agents-window style (Ajay, 2026-12-13:
+ * "composer as is on the preview at the bottom"): slim glass bar docked at the preview's
+ * bottom edge. Sending writes into the live composer draft and presses its real send
+ * button, so it behaves exactly as the main composer. Styled under [data-fork-design-composer].
  */
 
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { ArrowUpIcon, PenLineIcon, XIcon } from "lucide-react";
+import { ArrowUpIcon, PenLineIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { useComposerDraftStore } from "./composerDraftStore";
@@ -16,7 +16,6 @@ export function ForkPreviewComposer(props: { threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const [open, setOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const send = () => {
@@ -38,7 +37,6 @@ export function ForkPreviewComposer(props: { threadRef: ScopedThreadRef }) {
         button.click();
         setText("");
         setSending(false);
-        setOpen(false);
         return;
       }
       if (Date.now() - started < 1500) {
@@ -50,24 +48,9 @@ export function ForkPreviewComposer(props: { threadRef: ScopedThreadRef }) {
     requestAnimationFrame(press);
   };
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        data-fork-design-composer-chip="true"
-        aria-label={gt`Open design composer`}
-        onClick={() => {
-          setOpen(true);
-          requestAnimationFrame(() => textareaRef.current?.focus());
-        }}
-      >
-        <PenLineIcon aria-hidden />
-      </button>
-    );
-  }
-
   return (
     <div data-fork-design-composer="true">
+      <PenLineIcon aria-hidden data-fork-design-composer-pen="true" />
       <textarea
         ref={textareaRef}
         data-fork-design-composer-input="true"
@@ -75,12 +58,11 @@ export function ForkPreviewComposer(props: { threadRef: ScopedThreadRef }) {
         placeholder={gt`Comment on this page…`}
         rows={1}
         value={text}
-        autoFocus
         onChange={(event) => setText(event.currentTarget.value)}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.stopPropagation();
-            setOpen(false);
+            textareaRef.current?.blur();
           }
           if (event.key === "Enter" && !event.shiftKey) {
             event.preventDefault();
@@ -96,14 +78,6 @@ export function ForkPreviewComposer(props: { threadRef: ScopedThreadRef }) {
         onClick={send}
       >
         <ArrowUpIcon aria-hidden />
-      </button>
-      <button
-        type="button"
-        data-fork-design-composer-close="true"
-        aria-label={gt`Close design composer`}
-        onClick={() => setOpen(false)}
-      >
-        <XIcon aria-hidden />
       </button>
     </div>
   );
